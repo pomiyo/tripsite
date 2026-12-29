@@ -77,18 +77,20 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
 
       {/* Editorial Header */}
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-[#5C616A]">
-          <span className="font-semibold text-[#0D6E82]">{place.category}</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-[#4A4A4A]">
+          <span className="rounded bg-[#000000] px-2 py-0.5 font-semibold text-[#ECD06F]">
+            {place.category}
+          </span>
           <span>·</span>
           <span>{place.area}</span>
           {place.rating && (
             <>
               <span>·</span>
-              <span className="inline-flex items-center gap-0.5 font-semibold text-[#111315]">
-                <Star className="h-3 w-3 fill-[#111315] text-[#111315]" />
+              <span className="inline-flex items-center gap-0.5 rounded bg-[#ECD06F]/55 px-1.5 py-0.5 font-semibold text-[#000000]">
+                <Star className="h-3 w-3 fill-[#000000] text-[#000000]" />
                 {place.rating.toFixed(1)}
                 {place.reviewCount && (
-                  <span className="font-normal text-[#8A8F98]">
+                  <span className="font-normal text-[#4A4A4A]">
                     ({place.reviewCount})
                   </span>
                 )}
@@ -98,19 +100,19 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
           {extraHeaderBadge}
         </div>
 
-        <h3 className="font-editorial text-[28px] leading-[1.1] text-[#111315]">
+        <h3 className="font-editorial text-[28px] leading-[1.1] text-[#000000]">
           {place.name}
         </h3>
 
         {place.address && (
-          <p className="text-xs text-[#8A8F98]">{place.address}</p>
+          <p className="text-xs text-[#7A7770]">{place.address}</p>
         )}
       </div>
 
-      {/* Subtle High-Signal Warning Rule */}
+      {/* Subtle High-Signal Pharrell Coral Warning Rule */}
       {place.warningBadge && (
-        <div className="flex items-start gap-2.5 border-l-2 border-[#B42318] bg-[#B42318]/[0.04] py-2 pl-3 pr-2.5 text-xs font-medium text-[#7A1811]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B42318]" />
+        <div className="flex items-start gap-2.5 border-l-2 border-[#FF9398] bg-[#FF9398]/18 py-2 pl-3 pr-2.5 text-xs font-medium text-[#000000]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C81E37]" />
           <span>{place.warningBadge}</span>
         </div>
       )}
@@ -130,13 +132,13 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
       <dl className="divide-y divide-black/7 border-b border-black/8 text-xs">
         {routeEstimate && originName && (
           <div className="flex items-center justify-between gap-3 py-2.5">
-            <dt className="flex items-center gap-1.5 text-[#5C616A]">
-              <ModeIcon className="h-3.5 w-3.5 text-[#0D6E82]" />
+            <dt className="flex items-center gap-1.5 text-[#4A4A4A]">
+              <ModeIcon className="h-3.5 w-3.5 text-[#000000]" />
               <span>
                 {routeEstimate.isSamePoint ? 'Reference' : `From ${originName}`}
               </span>
             </dt>
-            <dd className="flex items-center gap-2 text-right font-medium text-[#111315]">
+            <dd className="flex items-center gap-2 text-right font-medium text-[#000000]">
               <span>
                 {routeEstimate.isSamePoint
                   ? 'Start pin'
@@ -146,7 +148,7 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetAsOrigin(place.id)}
-                  className="text-[11px] font-semibold text-[#0D6E82] underline underline-offset-2 hover:text-[#111315]"
+                  className="text-[11px] font-semibold text-[#000000] underline decoration-[#FF9398] decoration-2 underline-offset-2 hover:decoration-[#ECD06F]"
                 >
                   Set start
                 </button>
@@ -181,7 +183,7 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
         <ul className="space-y-1.5 text-xs leading-relaxed text-[#3E434B]">
           {place.tips.map((tip, i) => (
             <li key={i} className="flex gap-2.5">
-              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#0D6E82]" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9398]" />
               <span>{tip}</span>
             </li>
           ))}
@@ -194,7 +196,7 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
           href={mapsPhotosHref}
           target="_blank"
           rel="noopener"
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#111315] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#262B31]"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#000000] px-4 py-2.5 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1a1a1a]"
         >
           <Camera className="h-3.5 w-3.5" />
           Latest Photos (Google Maps)
@@ -205,10 +207,10 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
             href={pinDirectionsHref}
             target="_blank"
             rel="noopener"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 py-2.5 text-xs font-semibold text-[#111315] transition hover:bg-[#F7F6F2]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/15 bg-white/80 px-3 py-2.5 text-xs font-semibold text-[#000000] backdrop-blur-sm transition hover:bg-[#ECD06F]/35"
             title="Verified G. Borraska St, Santa Fe GPS coordinates"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-[#0D6E82]" />
+            <ExternalLink className="h-3.5 w-3.5 text-[#000000]" />
             Santa Fe Pin
           </a>
         ) : (
@@ -216,9 +218,9 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
             <button
               type="button"
               onClick={onShowOnMap}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/12 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#111315] transition hover:bg-[#F7F6F2]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/15 bg-white/80 px-3.5 py-2.5 text-xs font-semibold text-[#000000] backdrop-blur-sm transition hover:bg-[#ECD06F]/35"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#0D6E82]" />
+              <MapPin className="h-3.5 w-3.5 text-[#000000]" />
               Map
             </button>
           )

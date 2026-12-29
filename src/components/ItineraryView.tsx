@@ -125,7 +125,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           [p2.lat, p2.lng],
         ],
         dashed: isSea,
-        color: isSea ? '#0D6E82' : '#111315',
+        color: isSea ? '#FF9398' : '#000000',
         label: toStop.legFromPrev
           ? `${toStop.legFromPrev.distanceText} · ${toStop.legFromPrev.durationText}`
           : undefined,
@@ -204,7 +204,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               {formatDayShort(tripDates[dayPlan.day])}
             </span>
             {active && (
-              <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#111315]" />
+              <span className="pharrell-shimmer-bar absolute inset-x-0 bottom-0 h-[2.5px]" />
             )}
           </button>
         );
@@ -238,15 +238,15 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         </div>
       </div>
 
-      {/* Transit Dispatch Block (Editorial Left Rule, No Heavy Amber Card) */}
+      {/* Transit Dispatch Block (Pharrell Sunlit Yellow Left Rule) */}
       {currentDay.transitBanner && (
-        <div className="border-l-2 border-[#B45309] bg-[#FAF9F6] py-3 pl-3.5 pr-3">
+        <div className="border-l-[3px] border-[#ECD06F] bg-[#ECD06F]/16 py-3 pl-3.5 pr-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111315]">
-              <Bus className="h-3.5 w-3.5 text-[#B45309]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#000000]">
+              <Bus className="h-3.5 w-3.5 text-[#000000]" />
               {currentDay.transitBanner.title}
             </span>
-            <span className="font-mono-num text-[10.5px] font-medium text-[#B45309]">
+            <span className="font-mono-num rounded bg-[#000000] px-1.5 py-0.5 text-[10px] font-medium text-[#ECD06F]">
               {currentDay.transitBanner.time}
             </span>
           </div>
@@ -271,8 +271,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* Flighty-Style Continuous Vertical Timeline Rail */}
       <div className="relative pl-5">
-        {/* Continuous vertical hairline */}
-        <div className="absolute bottom-4 left-[11px] top-3 w-px bg-black/12" />
+        {/* Continuous vertical Pharrell coral-to-yellow hairline */}
+        <div className="absolute bottom-4 left-[11px] top-3 w-[1.5px] bg-gradient-to-b from-[#000000] via-[#ECD06F] to-[#FF9398]" />
 
         <div className="space-y-1">
           {currentDay.stops.map((stop) => {
@@ -287,8 +287,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               <div key={stop.id}>
                 {/* Quiet Inline Leg Connector */}
                 {stop.legFromPrev && (
-                  <div className="flex items-center gap-1.5 py-2 pl-2 text-[10.5px] text-[#8A8F98]">
-                    <LegIcon className="h-3 w-3 text-[#0D6E82]" />
+                  <div className="flex items-center gap-1.5 py-2 pl-2 text-[10.5px] text-[#4A4A4A]">
+                    <LegIcon className="h-3 w-3 text-[#000000]" />
                     <span className="font-mono-num">
                       {stop.legFromPrev.distanceText} ·{' '}
                       {stop.legFromPrev.durationText}
@@ -314,18 +314,18 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   }}
                   className={`relative cursor-pointer rounded-xl px-3.5 py-3 transition-colors ${
                     isSelected
-                      ? 'bg-[#F7F6F2] ring-1 ring-black/10'
-                      : 'hover:bg-[#FAF9F6]'
+                      ? 'bg-[#ECD06F]/25 ring-1 ring-black/15'
+                      : 'hover:bg-white/60'
                   }`}
                 >
                   {/* Timeline Node Marker */}
                   <span
-                    className={`font-mono-num absolute -left-[19px] top-3.5 flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-semibold ring-4 ring-white ${
+                    className={`font-mono-num absolute -left-[19px] top-3.5 flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-semibold ring-4 ring-white/80 ${
                       isDone
                         ? 'bg-[#157F53] text-white'
                         : isSelected
-                        ? 'bg-[#0D6E82] text-white'
-                        : 'bg-[#111315] text-white'
+                        ? 'pharrell-coral-pill'
+                        : 'bg-[#000000] text-[#ECD06F]'
                     }`}
                   >
                     {isDone ? <Check className="h-3 w-3" /> : stop.order}
@@ -334,11 +334,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-[10.5px]">
-                        <span className="font-mono-num font-medium text-[#0D6E82]">
+                        <span className="font-mono-num font-semibold text-[#000000]">
                           {stop.timeRange}
                         </span>
                         <span className="text-black/20">·</span>
-                        <span className="text-[#5C616A]">{place.feeShort}</span>
+                        <span className="text-[#4A4A4A]">{place.feeShort}</span>
                       </div>
                       <h3
                         className={`mt-0.5 text-sm font-semibold ${
@@ -381,13 +381,13 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* Departure Note */}
       {currentDay.departureNote && (
-        <div className="border-l-2 border-[#0D6E82] bg-[#FAF9F6] py-3 pl-3.5 pr-3">
+        <div className="border-l-[3px] border-[#FF9398] bg-[#FF9398]/16 py-3 pl-3.5 pr-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111315]">
-              <Ship className="h-3.5 w-3.5 text-[#0D6E82]" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#000000]">
+              <Ship className="h-3.5 w-3.5 text-[#000000]" />
               {currentDay.departureNote.title}
             </span>
-            <span className="font-mono-num text-[10.5px] font-medium text-[#0D6E82]">
+            <span className="font-mono-num rounded bg-[#000000] px-1.5 py-0.5 text-[10px] font-semibold text-[#FF9398]">
               {currentDay.departureNote.time}
             </span>
           </div>
@@ -438,8 +438,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* DESKTOP: LEFT EDITORIAL ITINERARY SHEET */}
       {desktopLeftOpen && (
-        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[400px] flex-col overflow-hidden rounded-2xl bg-white lg:flex xl:w-[420px]">
-          <div className="bg-white px-4 pt-3.5">
+        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[400px] flex-col overflow-hidden rounded-2xl lg:flex xl:w-[420px]">
+          <div className="bg-white/60 px-4 pt-3.5 backdrop-blur-md">
             <div className="flex items-center gap-2 pb-2.5">
               <div className="flex-1">{modeSwitcherBar}</div>
               <button
@@ -521,7 +521,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* MOBILE LIST OVERLAY */}
       {mobileView === 'list' && (
-        <div className="absolute inset-0 z-10 overflow-y-auto bg-[#F7F6F2] px-3 pb-28 pt-[190px] lg:hidden coastal-scroll">
+        <div className="studio-canvas absolute inset-0 z-10 overflow-y-auto px-3 pb-28 pt-[190px] lg:hidden coastal-scroll">
           <div className="rounded-2xl border border-black/8 bg-white p-4">
             {timelineContent}
           </div>
@@ -553,11 +553,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       {/* MOBILE BOTTOM SHEET */}
       {mobileSheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-black/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-md lg:hidden"
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
-            className="animate-panel max-h-[86vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-10 shadow-2xl coastal-scroll"
+            className="animate-panel max-h-[86vh] w-full overflow-y-auto rounded-t-2xl border-t border-black/10 bg-white/88 p-5 pb-10 shadow-2xl backdrop-blur-2xl coastal-scroll"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-black/15" />

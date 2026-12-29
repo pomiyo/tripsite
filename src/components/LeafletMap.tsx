@@ -61,13 +61,13 @@ interface LeafletMapProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Beaches: '#0284c7',
-  'Food & Eats': '#e11d48',
-  Cafes: '#4f46e5',
-  'Bars & Nightlife': '#7c3aed',
-  Resorts: '#0891b2',
-  'Nature & Culture': '#059669',
-  Markets: '#0f766e',
+  Beaches: '#ECD06F',
+  'Food & Eats': '#FF9398',
+  Cafes: '#000000',
+  'Bars & Nightlife': '#FF9398',
+  Resorts: '#ECD06F',
+  'Nature & Culture': '#000000',
+  Markets: '#ECD06F',
 };
 
 function createPinIcon(opts: {
@@ -79,14 +79,15 @@ function createPinIcon(opts: {
   placeName: string;
 }) {
   const { color, label, isActive, isOrigin, visited, placeName } = opts;
-  const bg = visited ? '#10b981' : isOrigin && !isActive ? '#4f46e5' : color;
+  const bg = visited ? '#157F53' : isOrigin && !isActive ? '#000000' : color;
+  const textOnBg = bg === '#ECD06F' || bg === '#FF9398' ? '#000000' : '#ffffff';
 
   if (isActive) {
     const shortName =
       placeName.length > 22 ? placeName.slice(0, 20).trimEnd() + '…' : placeName;
     const html = `
       <div style="position:relative;display:inline-flex;align-items:center;gap:6px;transform:translate(-50%,-50%);white-space:nowrap;">
-        <span class="pin-pulse" style="position:absolute;left:2px;width:30px;height:30px;border-radius:9999px;background:${bg};"></span>
+        <span class="pin-pulse" style="position:absolute;left:2px;width:30px;height:30px;border-radius:9999px;background:#FF9398;"></span>
         <div style="
           position:relative;
           display:inline-flex;
@@ -94,17 +95,18 @@ function createPinIcon(opts: {
           gap:6px;
           padding:4px 11px 4px 5px;
           border-radius:9999px;
-          background:#091120;
+          background:rgba(0,0,0,0.88);
+          backdrop-filter:blur(14px);
           color:#ffffff;
-          border:2px solid #22d3ee;
-          box-shadow:0 10px 24px rgba(2,6,23,0.45);
+          border:2px solid #ECD06F;
+          box-shadow:0 12px 28px rgba(0,0,0,0.42), 0 0 18px rgba(236,208,111,0.38);
           font-size:11px;
           font-weight:700;
         ">
           <span style="
             width:22px;height:22px;border-radius:9999px;background:${bg};
             display:inline-flex;align-items:center;justify-content:center;
-            font-size:11px;font-weight:800;color:#fff;
+            font-size:11px;font-weight:800;color:${textOnBg};
           ">${visited ? '✓' : label}</span>
           <span>${shortName}</span>
         </div>
@@ -127,11 +129,11 @@ function createPinIcon(opts: {
         height:${size}px;
         border-radius:9999px;
         background:${bg};
-        color:#fff;
+        color:${textOnBg};
         font-weight:700;
         font-size:11px;
         border:2.5px solid #ffffff;
-        box-shadow:0 6px 14px rgba(15,23,42,0.28);
+        box-shadow:0 6px 14px rgba(0,0,0,0.28), 0 0 0 1px rgba(0,0,0,0.12);
         display:flex;
         align-items:center;
         justify-content:center;
@@ -248,12 +250,12 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
     routes.forEach((route) => {
       if (route.points.length < 2) return;
-      const lineColor = route.color ?? '#0284c7';
+      const lineColor = route.color ?? '#000000';
 
       L.polyline(route.points, {
-        color: lineColor,
-        weight: 8,
-        opacity: 0.24,
+        color: '#ECD06F',
+        weight: 10,
+        opacity: 0.48,
         lineJoin: 'round',
       }).addTo(group);
 
@@ -271,18 +273,18 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         const labelIcon = L.divIcon({
           className: 'bantayan-marker',
           html: `<div style="
-            background:rgba(9,17,32,0.88);
-            color:#f8fafc;
-            border:1px solid rgba(56,189,248,0.45);
-            padding:3px 9px;
+            background:rgba(0,0,0,0.84);
+            backdrop-filter:blur(12px);
+            color:#ECD06F;
+            border:1px solid rgba(236,208,111,0.55);
+            padding:3px 10px;
             border-radius:9999px;
             font-size:10px;
             font-weight:700;
             white-space:nowrap;
-            box-shadow:0 6px 16px rgba(2,6,23,0.3);
+            box-shadow:0 8px 18px rgba(0,0,0,0.3);
             transform:translate(-50%,-50%);
             display:inline-block;
-            backdrop-filter:blur(8px);
           ">${route.label}</div>`,
           iconSize: [0, 0],
         });
@@ -412,8 +414,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
       {/* Floating Map Layer Switcher — positioned cleanly on mobile (above peek card) & desktop (top-right) */}
       {showStyleSwitcher && (
-        <div className="glass-dark absolute bottom-[174px] right-3 z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-slate-300 lg:bottom-auto lg:right-4 lg:top-[72px]">
-          <Layers className="ml-1.5 h-3 w-3 text-cyan-300" />
+        <div className="glass-dark absolute bottom-[174px] right-3 z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-white/70 lg:bottom-auto lg:right-4 lg:top-[72px]">
+          <Layers className="ml-1.5 h-3 w-3 text-[#ECD06F]" />
           {(['modern', 'dark', 'satellite'] as MapStyleId[]).map((id) => (
             <button
               key={id}
@@ -421,8 +423,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
               onClick={() => setMapStyle(id)}
               className={`rounded-full px-2.5 py-1 transition ${
                 mapStyle === id
-                  ? 'bg-cyan-400 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'pharrell-yellow-pill'
+                  : 'text-white/75 hover:text-white'
               }`}
             >
               {MAP_TILES[id].label}

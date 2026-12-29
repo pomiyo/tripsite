@@ -37,8 +37,8 @@ export const AddToTripControl: React.FC<AddToTripControlProps> = ({
             compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
           } ${
             isAdded
-              ? 'bg-[#157F53]/10 text-[#157F53] ring-1 ring-[#157F53]/25 hover:bg-[#157F53]/15'
-              : 'bg-[#F2F0EB] text-[#111315] hover:bg-[#E7E4DC]'
+              ? 'bg-[#ECD06F]/65 text-[#000000] ring-1 ring-black/15 hover:bg-[#ECD06F]/85'
+              : 'bg-black/6 text-[#000000] hover:bg-[#FF9398]/35'
           }`}
         >
           {isAdded ? (
@@ -76,8 +76,8 @@ export const AddToTripControl: React.FC<AddToTripControlProps> = ({
                   }
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition ${
                     active
-                      ? 'bg-[#111315] text-white'
-                      : 'text-[#5C616A] hover:bg-black/5 hover:text-[#111315]'
+                      ? 'bg-[#000000] text-[#ECD06F]'
+                      : 'text-[#4A4A4A] hover:bg-[#ECD06F]/35 hover:text-[#000000]'
                   }`}
                 >
                   {active && <Check className="h-2.5 w-2.5 stroke-[3]" />}

@@ -356,34 +356,46 @@ export const App: React.FC = () => {
       className={
         isMapCanvasTab
           ? 'relative h-dvh w-screen overflow-hidden'
-          : 'relative min-h-dvh w-full bg-[#F7F6F2]'
+          : 'studio-canvas relative min-h-dvh w-full overflow-x-clip'
       }
     >
+      {/* Ambient Soft-Blurred Pharrell Coral & Yellow Atmosphere Behind Frosted Cards */}
+      {!isMapCanvasTab && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+        >
+          <div className="blur-orb-yellow absolute -left-24 -top-20 h-[440px] w-[440px] rounded-full" />
+          <div className="blur-orb-coral absolute -right-20 top-[14%] h-[420px] w-[420px] rounded-full" />
+          <div className="blur-orb-yellow absolute bottom-[-120px] left-[28%] h-[380px] w-[380px] rounded-full opacity-75" />
+          <div className="blur-orb-coral absolute -bottom-24 -right-16 h-[340px] w-[340px] rounded-full opacity-70" />
+        </div>
+      )}
       {/* FLOATING TOP SPATIAL HUD (Preserved) */}
       <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:px-5">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2">
           {/* Left Floating Brand Pill + Clickable Custom Dates Chip */}
           <div className="glass-dark pointer-events-auto flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-2 text-white sm:gap-2.5 sm:pl-2 sm:pr-3.5">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 shadow-sm shadow-cyan-400/30">
+            <div className="pharrell-yellow-pill flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
               <Waves className="h-4 w-4 stroke-[2.4]" />
             </div>
             <div className="hidden leading-none sm:block">
               <p className="font-display text-sm font-bold tracking-tight text-white">
                 Bantayan
               </p>
-              <p className="mt-0.5 text-[10px] font-medium text-slate-300">
+              <p className="mt-0.5 text-[10px] font-medium text-white/65">
                 Santa Fe & Bantayan
               </p>
             </div>
 
-            {/* Interactive Trip Dates Button */}
+            {/* Interactive Trip Dates Button — Pharrell Sunlit Yellow (#ECD06F) */}
             <button
               type="button"
               onClick={() => setDateModalOpen(true)}
-              className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-400/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-400/25 sm:text-[11px]"
+              className="inline-flex items-center gap-1 rounded-full bg-[#ECD06F] px-2.5 py-1 text-[10px] font-bold text-[#000000] transition hover:bg-[#f3dc89] sm:text-[11px]"
               title="Customize trip dates (Day 1, Day 2, Day 3)"
             >
-              <Calendar className="h-3 w-3 text-cyan-300" />
+              <Calendar className="h-3 w-3 text-[#000000]" />
               <span>{formatTripRangeShort(activeTripDates)}</span>
             </button>
 
@@ -391,10 +403,10 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => selectTab('guide')}
-                className="hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-white/20 md:inline-flex"
+                className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/90 backdrop-blur-md transition hover:bg-white/20 md:inline-flex"
                 title="View Weather & Sea Outlook"
               >
-                <Sun className="h-3 w-3 text-cyan-300" />
+                <Sun className="h-3 w-3 text-[#ECD06F]" />
                 {day1Weather.tempMin}–{day1Weather.tempMax}°C
               </button>
             )}
@@ -402,7 +414,7 @@ export const App: React.FC = () => {
             {!isOnline && (
               <span
                 title="You are offline — running from cached device storage"
-                className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-1 text-[10px] font-semibold text-amber-200"
+                className="inline-flex items-center gap-1 rounded-full bg-[#FF9398]/25 px-2 py-1 text-[10px] font-semibold text-[#FF9398]"
               >
                 <WifiOff className="h-3 w-3" />
                 <span className="hidden md:inline">Offline</span>
@@ -412,14 +424,14 @@ export const App: React.FC = () => {
 
           {/* Right Floating Utility Cluster: SOS + Travelers Stepper + Share */}
           <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-            {/* Quick-Access SOS / Emergency Hotlines Button */}
+            {/* Quick-Access SOS / Emergency Hotlines Button — Pharrell Coral (#FF9398) */}
             <button
               type="button"
               onClick={() => setSosModalOpen(true)}
               title="Bantayan & Cebu LGU Emergency Contacts"
-              className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-950/85 px-2.5 py-2 text-[11px] font-extrabold text-rose-200 shadow-lg shadow-rose-950/30 backdrop-blur-md transition hover:bg-rose-900 hover:text-white active:scale-95 sm:px-3"
+              className="inline-flex items-center gap-1 rounded-full border border-[#FF9398]/60 bg-[#000000]/80 px-2.5 py-2 text-[11px] font-extrabold text-[#FF9398] shadow-lg shadow-black/35 backdrop-blur-xl transition hover:bg-[#FF9398] hover:text-[#000000] active:scale-95 sm:px-3"
             >
-              <Siren className="h-3.5 w-3.5 text-rose-400" />
+              <Siren className="h-3.5 w-3.5" />
               <span>SOS</span>
             </button>
 
@@ -428,13 +440,13 @@ export const App: React.FC = () => {
               className="glass-dark inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-white"
               title="Custom number of travelers (syncs across Budget, Custom Itinerary & Expense Splitter)"
             >
-              <Users className="ml-1 h-3.5 w-3.5 text-cyan-300" />
+              <Users className="ml-1 h-3.5 w-3.5 text-[#ECD06F]" />
               <button
                 type="button"
                 onClick={() => setTravelers(travelers - 1)}
                 disabled={travelers <= 1}
                 aria-label="Decrease total travelers"
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-35"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 disabled:opacity-35"
               >
                 <Minus className="h-3 w-3" />
               </button>
@@ -455,20 +467,20 @@ export const App: React.FC = () => {
                 onClick={() => setTravelers(travelers + 1)}
                 disabled={travelers >= 30}
                 aria-label="Increase total travelers"
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-35"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25 disabled:opacity-35"
               >
                 <Plus className="h-3 w-3" />
               </button>
-              <span className="hidden pr-1.5 text-[11px] font-medium text-slate-300 sm:inline">
+              <span className="hidden pr-1.5 text-[11px] font-medium text-white/65 sm:inline">
                 pax
               </span>
             </div>
 
-            {/* Share Button */}
+            {/* Pharrell Coral Share Pill */}
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-sky-400 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:from-cyan-300 hover:to-sky-300 active:scale-95"
+              className="pharrell-coral-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95"
             >
               {shareState !== 'idle' ? (
                 <>
@@ -547,11 +559,11 @@ export const App: React.FC = () => {
       {/* QUICK-ACCESS SOS EMERGENCY CONTACTS MODAL */}
       {sosModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onClick={() => setSosModalOpen(false)}
         >
           <div
-            className="animate-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-[#F7F6F2] shadow-2xl sm:rounded-2xl border border-black/10"
+            className="animate-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-black/15 bg-[#FAF8F3]/92 shadow-2xl backdrop-blur-2xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-black/8 bg-white px-5 py-3.5">
@@ -580,11 +592,11 @@ export const App: React.FC = () => {
       {/* CUSTOM TRIP DATES MODAL */}
       {dateModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onClick={() => setDateModalOpen(false)}
         >
           <div
-            className="animate-panel w-full max-w-md overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl border border-black/10"
+            className="animate-panel w-full max-w-md overflow-hidden rounded-t-2xl border border-black/15 bg-white/88 shadow-2xl backdrop-blur-2xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between border-b border-black/8 px-6 py-5">
@@ -689,8 +701,8 @@ export const App: React.FC = () => {
                 onClick={() => selectTab(tab.id)}
                 className={`relative flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-all duration-200 sm:px-4 ${
                   isActive
-                    ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 shadow-md shadow-cyan-400/25'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    ? 'pharrell-yellow-pill'
+                    : 'text-white/75 hover:bg-white/12 hover:text-white'
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -704,7 +716,7 @@ export const App: React.FC = () => {
                   {tab.label}
                 </span>
                 {tab.id === 'itinerary' && customStopCount > 0 && !isActive && (
-                  <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                  <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#FF9398]" />
                 )}
               </button>
             );

@@ -161,7 +161,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
           [p2.lat, p2.lng],
         ],
         dashed: isSea,
-        color: isSea ? '#0D6E82' : '#111315',
+        color: isSea ? '#FF9398' : '#000000',
         label: `${leg.estimate.distanceText} · ${leg.estimate.durationText}`,
       });
     }
@@ -386,7 +386,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     {formatDayShort(tripDates[d])}
                   </span>
                   {active && (
-                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#111315]" />
+                    <span className="pharrell-shimmer-bar absolute inset-x-0 bottom-0 h-[2.5px]" />
                   )}
                 </button>
               );
@@ -482,7 +482,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0D6E82] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0A5A6B]"
+                className="pharrell-yellow-pill inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Place
@@ -525,7 +525,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             </div>
           ) : (
             <div className="relative pl-5">
-              <div className="absolute bottom-4 left-[11px] top-3 w-px bg-black/12" />
+              <div className="absolute bottom-4 left-[11px] top-3 w-[1.5px] bg-gradient-to-b from-[#000000] via-[#ECD06F] to-[#FF9398]" />
 
               <div className="space-y-1">
                 {dayStops.map((stop, idx) => {
@@ -571,17 +571,19 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                         onClick={() => setSelectedStopUid(stop.uid)}
                         className={`relative rounded-xl border p-3 transition-colors ${
                           isSelected
-                            ? 'border-black/15 bg-[#F7F6F2]'
-                            : 'border-black/8 bg-white hover:border-black/15'
+                            ? 'border-black/20 bg-[#ECD06F]/22'
+                            : 'border-black/10 bg-white/70 hover:bg-white'
                         } ${
                           dragOverIndex === idx && dragIndex !== idx
-                            ? 'ring-2 ring-[#0D6E82]'
+                            ? 'ring-2 ring-[#FF9398]'
                             : ''
                         }`}
                       >
                         <span
-                          className={`font-mono-num absolute -left-[20px] top-3.5 flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-semibold text-white ring-4 ring-white ${
-                            isSelected ? 'bg-[#0D6E82]' : 'bg-[#111315]'
+                          className={`font-mono-num absolute -left-[20px] top-3.5 flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-semibold ring-4 ring-white/80 ${
+                            isSelected
+                              ? 'pharrell-coral-pill'
+                              : 'bg-[#000000] text-[#ECD06F]'
                           }`}
                         >
                           {idx + 1}
@@ -791,8 +793,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
       {/* DESKTOP: LEFT CUSTOM BUILDER SHEET */}
       {desktopLeftOpen && (
-        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[410px] flex-col overflow-hidden rounded-2xl bg-white lg:flex xl:w-[432px]">
-          <div className="flex items-center gap-2 border-b border-black/8 bg-white px-4 py-3.5">
+        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[410px] flex-col overflow-hidden rounded-2xl lg:flex xl:w-[432px]">
+          <div className="flex items-center gap-2 border-b border-black/8 bg-white/60 px-4 py-3.5 backdrop-blur-md">
             <div className="flex-1">{modeSwitcherBar}</div>
             <button
               type="button"
@@ -852,7 +854,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
       {/* MOBILE LIST OVERLAY */}
       {mobileView === 'list' && (
-        <div className="absolute inset-0 z-10 overflow-y-auto bg-[#F7F6F2] px-3 pb-28 pt-[124px] lg:hidden coastal-scroll">
+        <div className="studio-canvas absolute inset-0 z-10 overflow-y-auto px-3 pb-28 pt-[124px] lg:hidden coastal-scroll">
           <div className="rounded-2xl border border-black/8 bg-white p-4">
             {builderBody}
           </div>
@@ -883,11 +885,11 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       {/* SEARCHABLE "ADD A PLACE" MODAL */}
       {pickerOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onClick={() => setPickerOpen(false)}
         >
           <div
-            className="animate-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-black/10 bg-white shadow-2xl sm:rounded-2xl"
+            className="animate-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-black/15 bg-white/90 shadow-2xl backdrop-blur-2xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between border-b border-black/8 px-5 py-4">

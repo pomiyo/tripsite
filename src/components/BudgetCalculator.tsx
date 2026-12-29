@@ -299,29 +299,34 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
   return (
     <div className="space-y-8">
       {/* Editorial Page Masthead */}
-      <header className="flex flex-col gap-4 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 border-b border-black/12 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium text-[#0D6E82]">
-            3 Days, 2 Nights · Santa Fe & Bantayan Center
+          <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#000000]">
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              <span className="h-2 w-2 rounded-full bg-[#000000]" />
+              <span className="h-2 w-2 rounded-full bg-[#ECD06F]" />
+              <span className="h-2 w-2 rounded-full bg-[#FF9398]" />
+            </span>
+            3 Days, 2 Nights · Santa Fe &amp; Bantayan Center
           </p>
-          <h1 className="font-editorial mt-1 text-4xl leading-none text-[#111315] sm:text-5xl">
+          <h1 className="font-editorial mt-1 text-4xl leading-none text-[#000000] sm:text-5xl">
             Trip Budget
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-[#5C616A]">
+          <p className="mt-2 max-w-xl text-sm text-[#4A4A4A]">
             Live estimates in Philippine Pesos for transport, accommodation,
             Virgin Island hopping, scooters, and dining.
           </p>
         </div>
 
         {/* Clean Segmented Tier Switcher */}
-        <div className="inline-flex self-start rounded-lg bg-[#ECEAE4] p-1 text-xs font-medium sm:self-auto">
+        <div className="inline-flex self-start rounded-lg bg-[#000000] p-1 text-xs font-medium sm:self-auto">
           <button
             type="button"
             onClick={() => setTier('budget')}
             className={`rounded-md px-3.5 py-1.5 transition ${
               tier === 'budget'
-                ? 'bg-white font-semibold text-[#111315] shadow-2xs'
-                : 'text-[#5C616A] hover:text-[#111315]'
+                ? 'bg-[#ECD06F] font-semibold text-[#000000]'
+                : 'text-white/70 hover:text-white'
             }`}
           >
             Budget
@@ -331,8 +336,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
             onClick={() => setTier('midrange')}
             className={`rounded-md px-3.5 py-1.5 transition ${
               tier === 'midrange'
-                ? 'bg-white font-semibold text-[#111315] shadow-2xs'
-                : 'text-[#5C616A] hover:text-[#111315]'
+                ? 'bg-[#FF9398] font-semibold text-[#000000]'
+                : 'text-white/70 hover:text-white'
             }`}
           >
             Mid-Range
@@ -343,36 +348,36 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
       {/* Main 2-Column Financial Studio */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* LEFT STICKY SUMMARY LEDGER (4 cols) */}
-        <aside className="editorial-sheet rounded-2xl p-6 lg:sticky lg:top-22 lg:col-span-4">
-          <div className="flex items-center justify-between text-xs text-[#5C616A]">
-            <span className="font-medium uppercase tracking-[0.06em]">
+        <aside className="editorial-sheet frosted-rim-top rounded-2xl p-6 lg:sticky lg:top-22 lg:col-span-4">
+          <div className="flex items-center justify-between text-xs text-[#4A4A4A]">
+            <span className="font-semibold uppercase tracking-[0.06em] text-[#000000]">
               Estimate Summary
             </span>
-            <span className="font-mono-num">
+            <span className="font-mono-num rounded bg-[#ECD06F]/60 px-2 py-0.5 text-[11px] font-semibold text-[#000000]">
               {travelers} pax · {tier === 'budget' ? 'Budget' : 'Mid-Range'}
             </span>
           </div>
 
           <div className="mt-5 space-y-5">
             <div>
-              <p className="text-xs text-[#5C616A]">Per Person</p>
-              <p className="font-mono-num mt-1 text-3xl font-semibold tracking-tight text-[#111315]">
+              <p className="text-xs text-[#4A4A4A]">Per Person</p>
+              <p className="font-mono-num mt-1 text-3xl font-semibold tracking-tight text-[#000000]">
                 {formatRange(
                   calculation.avgPerPaxMin,
                   calculation.avgPerPaxMax
                 )}
               </p>
               {safeDiscounted > 0 && regularPax > 0 && (
-                <p className="mt-1.5 text-xs text-[#5C616A]">
+                <p className="mt-1.5 text-xs text-[#4A4A4A]">
                   Regular{' '}
-                  <span className="font-mono-num font-medium text-[#111315]">
+                  <span className="font-mono-num font-medium text-[#000000]">
                     {formatRange(
                       calculation.regularIndividualMin,
                       calculation.regularIndividualMax
                     )}
                   </span>{' '}
                   · Discounted{' '}
-                  <span className="font-mono-num font-medium text-[#0D6E82]">
+                  <span className="font-mono-num rounded bg-[#ECD06F]/45 px-1 font-semibold text-[#000000]">
                     {formatRange(
                       calculation.discountedIndividualMin,
                       calculation.discountedIndividualMax
@@ -382,12 +387,12 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
               )}
             </div>
 
-            <div className="border-t border-black/8 pt-4">
-              <p className="text-xs text-[#5C616A]">
+            <div className="border-t border-black/10 pt-4">
+              <p className="text-xs text-[#4A4A4A]">
                 Total Group ({travelers}{' '}
                 {travelers === 1 ? 'traveler' : 'travelers'})
               </p>
-              <p className="font-mono-num mt-1 text-2xl font-semibold tracking-tight text-[#0D6E82]">
+              <p className="font-mono-num mt-1 inline-block rounded-lg bg-[#000000] px-3 py-1 text-2xl font-semibold tracking-tight text-[#ECD06F]">
                 {formatRange(
                   calculation.totalGroupMin,
                   calculation.totalGroupMax
@@ -396,11 +401,11 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
             </div>
 
             {safeDiscounted > 0 && (
-              <div className="flex items-center justify-between border-t border-black/8 pt-3 text-xs">
-                <span className="text-[#5C616A]">
+              <div className="flex items-center justify-between rounded-lg bg-[#FF9398]/25 px-3 py-2 text-xs">
+                <span className="font-medium text-[#000000]">
                   20% Student / Sr / PWD Savings
                 </span>
-                <span className="font-mono-num font-semibold text-[#157F53]">
+                <span className="font-mono-num font-semibold text-[#000000]">
                   −
                   {formatRange(
                     calculation.totalDiscountSavingsMin,
@@ -688,8 +693,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
                     onClick={() => setScooterRate(preset)}
                     className={`font-mono-num rounded px-2 py-0.5 transition ${
                       scooterRate === preset
-                        ? 'bg-[#111315] font-medium text-white'
-                        : 'bg-[#F4F3EE] text-[#5C616A] hover:text-[#111315]'
+                        ? 'bg-[#000000] font-semibold text-[#ECD06F]'
+                        : 'bg-black/6 text-[#4A4A4A] hover:bg-[#ECD06F]/45 hover:text-[#000000]'
                     }`}
                   >
                     ₱{preset}
@@ -770,7 +775,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
                     calculation.totalGroupMax
                   )}
                 </p>
-                <p className="font-mono-num text-[11px] text-[#0D6E82]">
+                <p className="font-mono-num text-[11px] font-medium text-[#4A4A4A]">
                   {formatRange(
                     calculation.avgPerPaxMin,
                     calculation.avgPerPaxMax

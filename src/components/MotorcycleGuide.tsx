@@ -159,41 +159,46 @@ export const MotorcycleGuide: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Editorial Masthead */}
-      <header className="border-b border-black/10 pb-6">
-        <p className="text-xs font-medium text-[#0D6E82]">
-          Field Manual · Santa Fe & Bantayan Town Center
+      <header className="border-b border-black/12 pb-6">
+        <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#000000]">
+          <span className="inline-flex items-center gap-1" aria-hidden="true">
+            <span className="h-2 w-2 rounded-full bg-[#000000]" />
+            <span className="h-2 w-2 rounded-full bg-[#ECD06F]" />
+            <span className="h-2 w-2 rounded-full bg-[#FF9398]" />
+          </span>
+          Field Manual · Santa Fe &amp; Bantayan Town Center
         </p>
-        <h1 className="font-editorial mt-1 text-4xl leading-none text-[#111315] sm:text-5xl">
+        <h1 className="font-editorial mt-1 text-4xl leading-none text-[#000000] sm:text-5xl">
           Scooter Rentals &amp; Road Rules
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#5C616A]">
+        <p className="mt-2 max-w-2xl text-sm text-[#4A4A4A]">
           First-timer’s step-by-step guide to renting 125cc scooters on Bantayan
           Island, local traffic enforcement, and your pre-ride inspection sheet.
         </p>
 
         {/* Key Spec Strip (4 horizontal metrics separated by hairlines) */}
-        <dl className="mt-6 grid grid-cols-2 divide-y divide-black/8 border-t border-black/8 pt-4 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <dl className="mt-6 grid grid-cols-2 divide-y divide-black/10 border-t border-black/10 pt-4 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="pb-3 sm:pb-0 sm:pr-4">
-            <dt className="text-[11px] text-[#8A8F98]">125cc Scooter</dt>
-            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#111315]">
+            <dt className="text-[11px] text-[#76736C]">125cc Scooter</dt>
+            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#000000]">
               ₱300–₱400 / 24h
             </dd>
           </div>
           <div className="pb-3 sm:px-4 sm:pb-0">
-            <dt className="text-[11px] text-[#8A8F98]">NMAX / Fazzio</dt>
-            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#111315]">
+            <dt className="text-[11px] text-[#76736C]">NMAX / Fazzio</dt>
+            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#000000]">
               ₱650–₱750 / 24h
             </dd>
           </div>
           <div className="pt-3 sm:px-4 sm:pt-0">
-            <dt className="text-[11px] text-[#8A8F98]">License Required</dt>
-            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#0D6E82]">
+            <dt className="text-[11px] text-[#76736C]">License Required</dt>
+            <dd className="font-mono-num mt-0.5 inline-block rounded bg-[#FF9398]/35 px-1.5 text-base font-semibold text-[#000000]">
               LTO Code A / A1
             </dd>
           </div>
           <div className="pt-3 sm:pl-4 sm:pt-0">
-            <dt className="text-[11px] text-[#8A8F98]">Mandatory Gear</dt>
-            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#111315]">
+            <dt className="text-[11px] text-[#76736C]">Mandatory Gear</dt>
+            <dd className="font-mono-num mt-0.5 inline-block rounded bg-[#ECD06F]/60 px-1.5 text-base font-semibold text-[#000000]">
               2× PS/ICC Helmets
             </dd>
           </div>
@@ -213,7 +218,7 @@ export const MotorcycleGuide: React.FC = () => {
             <div className="mt-4 divide-y divide-black/8">
               {RENTAL_STEPS.map((step) => (
                 <div key={step.num} className="flex gap-4 py-4 first:pt-1 last:pb-0">
-                  <span className="font-mono-num shrink-0 text-sm font-medium text-[#0D6E82]">
+                  <span className="font-mono-num flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#000000] text-[10px] font-semibold text-[#ECD06F]">
                     {step.num}
                   </span>
                   <div>
@@ -235,10 +240,10 @@ export const MotorcycleGuide: React.FC = () => {
               Traffic Enforcement &amp; Penalties
             </h2>
 
-            {/* Clean High-Signal Callout (No Loud Pastel Box) */}
-            <div className="mt-4 flex items-start gap-3 border-l-2 border-[#B42318] bg-[#B42318]/[0.035] py-3 pl-4 pr-3">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B42318]" />
-              <p className="text-xs leading-relaxed text-[#111315]">
+            {/* Clean High-Signal Pharrell Coral Callout */}
+            <div className="mt-4 flex items-start gap-3 border-l-[3px] border-[#FF9398] bg-[#FF9398]/18 py-3 pl-4 pr-3">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#C81E37]" />
+              <p className="text-xs leading-relaxed text-[#000000]">
                 <strong>There is NO CITOM on Bantayan Island</strong> (CITOM
                 operates in Cebu City only). <strong>However,</strong> local{' '}
                 <strong>PNP</strong>, municipal traffic enforcers,{' '}
@@ -257,12 +262,12 @@ export const MotorcycleGuide: React.FC = () => {
                       {rule.law}
                     </h3>
                     <span
-                      className={`font-mono-num text-xs font-semibold ${
+                      className={`font-mono-num rounded px-1.5 py-0.5 text-xs font-semibold ${
                         rule.severity === 'high'
-                          ? 'text-[#B42318]'
+                          ? 'bg-[#FF9398]/35 text-[#000000]'
                           : rule.severity === 'medium'
-                          ? 'text-[#B45309]'
-                          : 'text-[#0D6E82]'
+                          ? 'bg-[#ECD06F]/55 text-[#000000]'
+                          : 'bg-[#000000] text-[#ECD06F]'
                       }`}
                     >
                       {rule.penalty}
@@ -280,7 +285,7 @@ export const MotorcycleGuide: React.FC = () => {
         {/* RIGHT COLUMN (5 cols, sticky): Pre-Ride Checklist + Rental Shop Memo */}
         <div className="space-y-6 lg:sticky lg:top-22 lg:col-span-5">
           {/* Interactive Pre-Ride Inspection */}
-          <section className="editorial-sheet rounded-2xl p-6">
+          <section className="editorial-sheet frosted-rim-top rounded-2xl p-6">
             <div className="flex items-baseline justify-between gap-2">
               <div>
                 <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
@@ -307,10 +312,10 @@ export const MotorcycleGuide: React.FC = () => {
               </div>
             </div>
 
-            {/* Slim 2px hairline progress */}
-            <div className="mt-3 h-1 overflow-hidden rounded-full bg-black/8">
+            {/* Animated Pharrell shimmer progress bar */}
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/8">
               <div
-                className="h-full bg-[#0D6E82] transition-all duration-300"
+                className="pharrell-shimmer-bar h-full rounded-full transition-all duration-300"
                 style={{
                   width: `${(completedCount / INSPECTION_ITEMS.length) * 100}%`,
                 }}

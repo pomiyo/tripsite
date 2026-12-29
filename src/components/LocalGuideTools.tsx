@@ -405,12 +405,17 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   return (
     <div className="space-y-8">
       {/* Editorial Masthead + Quick Section Jump Links */}
-      <header className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 border-b border-black/12 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium text-[#0D6E82]">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#000000]">
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              <span className="h-2 w-2 rounded-full bg-[#000000]" />
+              <span className="h-2 w-2 rounded-full bg-[#ECD06F]" />
+              <span className="h-2 w-2 rounded-full bg-[#FF9398]" />
+            </span>
             Santa Fe (11.1536°N, 123.8090°E) · {formatTripRange(tripDates)}
           </p>
-          <h1 className="font-editorial mt-1 text-4xl leading-none text-[#111315] sm:text-5xl">
+          <h1 className="font-editorial mt-1 text-4xl leading-none text-[#000000] sm:text-5xl">
             Group Tools &amp; Local Guide
           </h1>
         </div>
@@ -432,8 +437,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               onClick={() => scrollToSection(item.id)}
               className={`rounded-md px-2.5 py-1.5 font-medium transition ${
                 idx === 0
-                  ? 'bg-[#111315] text-white'
-                  : 'text-[#5C616A] hover:bg-black/5 hover:text-[#111315]'
+                  ? 'bg-[#000000] text-[#ECD06F]'
+                  : 'text-[#4A4A4A] hover:bg-[#ECD06F]/35 hover:text-[#000000]'
               }`}
             >
               {item.label}
@@ -448,26 +453,26 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
         className="grid grid-cols-1 items-stretch gap-6 scroll-mt-24 lg:grid-cols-12"
       >
         {/* Packing List (5 cols, full-height aligned) */}
-        <div className="editorial-sheet flex flex-col rounded-2xl p-6 lg:col-span-5">
+        <div className="editorial-sheet frosted-rim-top flex flex-col rounded-2xl p-6 lg:col-span-5">
           <div className="flex items-end justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4A4A4A]">
                 Pre-Trip Checklist
               </p>
-              <h2 className="font-editorial mt-0.5 text-[32px] leading-none text-[#111315]">
+              <h2 className="font-editorial mt-0.5 text-[32px] leading-none text-[#000000]">
                 Packing List
               </h2>
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="inline-flex rounded-md bg-[#F2F0EB] p-0.5 text-[11px]">
+              <div className="inline-flex rounded-md bg-black/6 p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setPackingFilter('all')}
                   className={`rounded px-2 py-0.5 font-medium transition ${
                     packingFilter === 'all'
-                      ? 'bg-white text-[#111315] shadow-2xs'
-                      : 'text-[#5C616A]'
+                      ? 'bg-[#000000] text-[#ECD06F]'
+                      : 'text-[#4A4A4A]'
                   }`}
                 >
                   All
@@ -477,22 +482,22 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                   onClick={() => setPackingFilter('todo')}
                   className={`rounded px-2 py-0.5 font-medium transition ${
                     packingFilter === 'todo'
-                      ? 'bg-white text-[#111315] shadow-2xs'
-                      : 'text-[#5C616A]'
+                      ? 'bg-[#000000] text-[#ECD06F]'
+                      : 'text-[#4A4A4A]'
                   }`}
                 >
                   Left
                 </button>
               </div>
-              <span className="font-mono-num text-xs font-semibold text-[#0D6E82]">
+              <span className="font-mono-num rounded bg-[#ECD06F]/55 px-1.5 py-0.5 text-xs font-semibold text-[#000000]">
                 {checklistDone}/{allChecklist.length}
               </span>
             </div>
           </div>
 
-          <div className="mt-3.5 h-1 overflow-hidden rounded-full bg-black/8">
+          <div className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-black/8">
             <div
-              className="h-full bg-[#0D6E82] transition-all duration-300"
+              className="pharrell-shimmer-bar h-full rounded-full transition-all duration-300"
               style={{
                 width: `${
                   allChecklist.length
@@ -603,14 +608,14 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
         </div>
 
         {/* Group Expense Splitter (7 cols, refined alignment & form ergonomics) */}
-        <div className="editorial-sheet flex flex-col rounded-2xl p-6 lg:col-span-7">
+        <div className="editorial-sheet frosted-rim-top flex flex-col rounded-2xl p-6 lg:col-span-7">
           {/* Single-Row Balanced Header */}
           <div className="flex flex-col gap-3 border-b border-black/8 pb-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D6E82]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4A4A4A]">
                 {travelersCount}-Traveler Auto-Settler · Saved Locally
               </p>
-              <h2 className="font-editorial mt-0.5 text-[32px] leading-none text-[#111315]">
+              <h2 className="font-editorial mt-0.5 text-[32px] leading-none text-[#000000]">
                 Group Expense Splitter
               </h2>
             </div>
@@ -664,8 +669,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               </dd>
             </div>
             <div className="px-4">
-              <dt className="text-[11px] text-[#8A8F98]">Avg / Person</dt>
-              <dd className="font-mono-num mt-0.5 text-xl font-semibold text-[#0D6E82]">
+              <dt className="text-[11px] text-[#76736C]">Avg / Person</dt>
+              <dd className="font-mono-num mt-0.5 inline-block rounded bg-[#ECD06F]/55 px-1.5 text-xl font-semibold text-[#000000]">
                 ₱
                 {Math.round(
                   totalSpent / Math.max(1, travelersCount)
@@ -731,7 +736,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 onClick={() =>
                   loadSampleExpense(preset.desc, preset.amount, preset.cat)
                 }
-                className="rounded-md border border-black/8 bg-[#FAF9F6] px-2.5 py-1 font-medium text-[#3E434B] transition hover:border-black/15 hover:bg-white hover:text-[#111315]"
+                className="rounded-md border border-black/10 bg-[#ECD06F]/30 px-2.5 py-1 font-medium text-[#000000] transition hover:bg-[#FF9398]/35"
               >
                 + {preset.label}
               </button>
@@ -803,8 +808,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                       }
                       className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                         included
-                          ? 'bg-[#111315] text-white'
-                          : 'bg-white text-[#8A8F98] ring-1 ring-black/10 hover:text-[#111315]'
+                          ? 'bg-[#000000] text-[#ECD06F]'
+                          : 'bg-white text-[#7A7770] ring-1 ring-black/10 hover:text-[#000000]'
                       }`}
                     >
                       {person}
@@ -834,13 +839,13 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
               <div className="flex items-center justify-between gap-3 sm:justify-end">
                 {previewPerPax !== null && (
-                  <span className="font-mono-num text-[11px] text-[#0D6E82]">
+                  <span className="font-mono-num rounded bg-[#ECD06F]/55 px-1.5 py-0.5 text-[11px] font-semibold text-[#000000]">
                     ₱{previewPerPax.toLocaleString('en-PH')}/pax
                   </span>
                 )}
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#111315] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#252A30]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1f1f1f]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Expense
@@ -1010,7 +1015,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 Weather &amp; Sea Outlook
               </span>
               <span className="text-black/20">·</span>
-              <span className="font-medium text-[#0D6E82]">
+              <span className="rounded bg-[#ECD06F]/55 px-1.5 py-0.5 font-semibold text-[#000000]">
                 {weather.source === 'open-meteo-live'
                   ? 'Live Open-Meteo'
                   : 'Seasonal Forecast'}
@@ -1042,7 +1047,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               <div key={d.date} className="p-6">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs font-semibold text-[#0D6E82]">
+                    <p className="text-xs font-semibold text-[#000000]">
                       {d.dayLabel}
                     </p>
                     <p className="mt-0.5 text-sm font-medium text-[#111315]">
@@ -1125,9 +1130,9 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               </p>
               {tileDownload.active && (
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/8">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/8">
                     <div
-                      className="h-full bg-[#0D6E82] transition-all"
+                      className="pharrell-shimmer-bar h-full rounded-full transition-all"
                       style={{
                         width: `${Math.round(
                           (tileDownload.done /
@@ -1151,7 +1156,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
             disabled={
               tileDownload.active || !isOnline || !offlineStatus.supported
             }
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#111315] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#252A30] disabled:opacity-40"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1f1f1f] disabled:opacity-40"
           >
             {offlineStatus.cachedTiles >= 60 && !tileDownload.active ? (
               <>
@@ -1176,16 +1181,16 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
         className="grid grid-cols-1 gap-6 scroll-mt-24 lg:grid-cols-2"
       >
         <section className="editorial-sheet rounded-2xl p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#B45309]">
+          <p className="inline-block rounded bg-[#ECD06F]/55 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#000000]">
             Holiday Logistics
           </p>
-          <h2 className="font-editorial mt-0.5 text-3xl text-[#111315]">
+          <h2 className="font-editorial mt-1.5 text-3xl text-[#000000]">
             Jan 1–3 Transit Alerts
           </h2>
 
           <div className="mt-5 space-y-4 text-xs leading-relaxed text-[#3E434B]">
-            <div className="border-l-2 border-black/15 pl-3.5">
-              <p className="font-semibold text-[#111315]">
+            <div className="border-l-[3px] border-[#000000] pl-3.5">
+              <p className="font-semibold text-[#000000]">
                 1. Ayala Malls Gatewalk Terminal (Mandaue)
               </p>
               <p className="mt-1">
@@ -1198,21 +1203,21 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               </p>
             </div>
 
-            <div className="border-l-2 border-[#B42318] pl-3.5">
-              <p className="font-semibold text-[#111315]">
+            <div className="border-l-[3px] border-[#FF9398] pl-3.5">
+              <p className="font-semibold text-[#000000]">
                 2. Jan 1 Ferry — Use Hagnaya Port Only
               </p>
               <p className="mt-1">
                 <strong>Super Shuttle</strong> starts at{' '}
                 <strong>8:00 AM</strong> from Hagnaya Port on Jan 1.{' '}
-                <strong className="text-[#B42318]">
+                <strong className="text-[#C81E37]">
                   Aznar Shipping (Kawit) has NO trips on Jan 1.
                 </strong>
               </p>
             </div>
 
-            <div className="border-l-2 border-[#B45309] pl-3.5">
-              <p className="font-semibold text-[#111315]">
+            <div className="border-l-[3px] border-[#ECD06F] pl-3.5">
+              <p className="font-semibold text-[#000000]">
                 3. Hagnaya High-Tide Loading Buffer
               </p>
               <p className="mt-1">
@@ -1227,16 +1232,16 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
         <section className="editorial-sheet flex flex-col justify-between gap-5 rounded-2xl p-6">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#B42318]">
+            <p className="inline-block rounded bg-[#FF9398]/35 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#000000]">
               On-Island Advisories
             </p>
-            <h2 className="font-editorial mt-0.5 text-3xl text-[#111315]">
+            <h2 className="font-editorial mt-1.5 text-3xl text-[#000000]">
               Safety &amp; Local Notes
             </h2>
 
             <div className="mt-5 space-y-4 text-xs leading-relaxed text-[#3E434B]">
-              <div className="border-l-2 border-[#B42318] pl-3.5">
-                <p className="font-semibold text-[#111315]">
+              <div className="border-l-[3px] border-[#FF9398] pl-3.5">
+                <p className="font-semibold text-[#000000]">
                   Resort Scam Alert
                 </p>
                 <p className="mt-1">
@@ -1246,8 +1251,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 </p>
               </div>
 
-              <div className="border-l-2 border-[#B45309] pl-3.5">
-                <p className="font-semibold text-[#111315]">
+              <div className="border-l-[3px] border-[#ECD06F] pl-3.5">
+                <p className="font-semibold text-[#000000]">
                   Post-Sept 2025 Earthquake Closures
                 </p>
                 <p className="mt-1">
@@ -1257,8 +1262,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 </p>
               </div>
 
-              <div className="border-l-2 border-[#0D6E82] pl-3.5">
-                <p className="font-semibold text-[#111315]">
+              <div className="border-l-[3px] border-[#000000] pl-3.5">
+                <p className="font-semibold text-[#000000]">
                   Health &amp; Cash
                 </p>
                 <p className="mt-1">
