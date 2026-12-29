@@ -7,9 +7,67 @@ export interface OfflineStatus {
   cachedTiles: number;
 }
 
-export function registerOfflineServiceWorker(
-  onReady?: () => void
-): void {
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+const installListeners = new Set<() => void>();
+
+export function initPwaInstallListener(): void {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e as BeforeInstallPromptEvent;
+    installListeners.forEach((cb) => cb());
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installListeners.forEach((cb) => cb());
+  });
+}
+
+export function subscribePwaInstall(cb: () => void): () => void {
+  installListeners.add(cb);
+  return () => installListeners.delete(cb);
+}
+
+export function canTriggerPwaInstall(): boolean {
+  return deferredInstallPrompt !== null;
+}
+
+export async function triggerPwaInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
+  if (!deferredInstallPrompt) return 'unavailable';
+  try {
+    await deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === 'accepted') {
+      deferredInstallPrompt = null;
+      installListeners.forEach((cb) => cb());
+    }
+    return outcome;
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  );
+}
+
+export function isIosSafari(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/i.test(ua) && /Safari/i.test(ua) && !/CriOS|FxiOS/i.test(ua);
+}
+
+export function registerOfflineServiceWorker(onReady?: () => void): void {
+  initPwaInstallListener();
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
     return;
   }
@@ -137,7 +195,6 @@ export async function prefetchBantayanMapTiles(
   let done = 0;
   let cached = 0;
 
-  // Polite small concurrency to respect OSM tile usage guidelines
   const batchSize = 4;
   for (let i = 0; i < urls.length; i += batchSize) {
     const slice = urls.slice(i, i + batchSize);

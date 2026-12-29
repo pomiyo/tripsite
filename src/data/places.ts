@@ -138,7 +138,7 @@ export const PLACES: Place[] = [
         'Wikimedia Commons'
       ),
       {
-        url: './photos/kota-2.jpg',
+        url: './images/kota-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE.Beaches,
         caption: 'Calm turquoise water along Bantayan’s Santa Fe coast',
         credit: 'Wikimedia Commons',
@@ -183,7 +183,7 @@ export const PLACES: Place[] = [
         'Wikimedia Commons'
       ),
       {
-        url: './photos/mj-2.jpg',
+        url: './images/mj-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE['Food & Eats'],
         caption: 'Classic Cebuano puso (hanging rice) paired with grilled dishes',
         credit: 'Wikimedia Commons',
@@ -227,7 +227,7 @@ export const PLACES: Place[] = [
         'Openverse CC (Flickr)'
       ),
       {
-        url: './photos/virgin-2.jpg',
+        url: './images/virgin-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE.Beaches,
         caption: 'Traditional motorized bangka off Santa Fe heading to the islets',
         credit: 'Openverse CC (Flickr)',
@@ -271,7 +271,7 @@ export const PLACES: Place[] = [
         'Openverse CC (Flickr)'
       ),
       {
-        url: './photos/sandira-2.jpg',
+        url: './images/sandira-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE.Beaches,
         caption: 'Limestone & turquoise coastline along southern Bantayan',
         credit: 'Openverse CC (Flickr)',
@@ -315,7 +315,7 @@ export const PLACES: Place[] = [
         'Openverse CC (Flickr)'
       ),
       {
-        url: './photos/omagieca-2.jpg',
+        url: './images/omagieca-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE['Nature & Culture'],
         caption: 'Dense coastal mangrove canopy along the Obo-ob waterway',
         credit: 'Openverse CC (Flickr)',
@@ -361,7 +361,7 @@ export const PLACES: Place[] = [
         'Openverse CC (Flickr)'
       ),
       {
-        url: './photos/church-2.jpg',
+        url: './images/church-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE['Nature & Culture'],
         caption: 'Historic Bantayan Parish exterior facing the Town Plaza',
         credit: 'Openverse CC (Flickr)',
@@ -405,7 +405,7 @@ export const PLACES: Place[] = [
         'Openverse CC (Flickr)'
       ),
       {
-        url: './photos/sugar-2.jpg',
+        url: './images/sugar-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE.Beaches,
         caption: 'Morning coastline views across Santa Fe Bay',
         credit: 'Openverse CC (Flickr)',
@@ -449,7 +449,7 @@ export const PLACES: Place[] = [
         'Openverse CC (Flickr)'
       ),
       {
-        url: './photos/ayo-2.jpg',
+        url: './images/ayo-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE.Cafes,
         caption: 'Morning espresso & all-day breakfast stop in Santa Fe',
         credit: 'Openverse CC (Flickr)',
@@ -493,7 +493,7 @@ export const PLACES: Place[] = [
         'Openverse CC (Flickr)'
       ),
       {
-        url: './photos/market-2.jpg',
+        url: './images/market-2.jpg',
         fallbackUrl: CATEGORY_FALLBACK_IMAGE.Markets,
         caption: 'Local market dried seafood packed ready for pasalubong',
         credit: 'Openverse CC (Flickr)',

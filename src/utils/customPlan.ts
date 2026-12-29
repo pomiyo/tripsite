@@ -9,7 +9,7 @@ import {
   isValidIsoDate,
   TripDates,
 } from './dates';
-import { estimateTravelBetween, haversineKm, RouteEstimate } from './geo';
+import { estimateTravelBetween, RouteEstimate } from './geo';
 
 export const CUSTOM_PLAN_STORAGE_KEY = 'bantayan2027_custom_plan_v1';
 export const CUSTOM_PLAN_HASH_PREFIX = '#custom-plan=';
@@ -268,22 +268,13 @@ export function computeDayRouteStats(stops: CustomStop[]): DayRouteStats {
     if (!p1 || !p2) continue;
 
     const est = estimateTravelBetween(p1, p2);
-    const straightKm = haversineKm(p1.lat, p1.lng, p2.lat, p2.lng);
-
-    let kmVal = 0;
-    let minsVal = 0;
+    const kmVal = est.distanceKm;
+    const minsVal = est.durationMin;
 
     if (!est.isSamePoint) {
       if (est.mode === 'boat') {
-        kmVal = Math.max(straightKm * 1.15, 1);
-        minsVal = Math.max(20, Math.round((kmVal / 18) * 60));
         totalSeaKm += kmVal;
       } else {
-        kmVal = straightKm * 1.24;
-        minsVal =
-          est.mode === 'walk'
-            ? Math.max(2, Math.round(kmVal * 13))
-            : Math.max(4, Math.round((kmVal / 26) * 60));
         totalRoadKm += kmVal;
       }
       totalMinutes += minsVal;

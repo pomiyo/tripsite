@@ -365,12 +365,12 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   </div>
 
                   <p className="mt-1.5 text-xs leading-relaxed text-[#3E434B]">
-                    {stop.activity}
+                    {stop.activity.replace(/\bfor 6\b/g, `for ${travelers}`)}
                   </p>
 
                   <p className="mt-2 border-t border-black/6 pt-1.5 text-[11px] text-[#5C616A]">
                     <span className="font-medium text-[#111315]">Tip:</span>{' '}
-                    {stop.tip}
+                    {stop.tip.replace(/\ball 6\b/g, `all ${travelers}`)}
                   </p>
                 </div>
               </div>

@@ -11,7 +11,10 @@ import {
   Minus,
   Plus,
   RefreshCw,
+  Share2,
+  Ship,
   Siren,
+  Smartphone,
   Sun,
   Trash2,
   Users,
@@ -27,9 +30,14 @@ import {
 import { DailyWeather, SharedExpense, WeatherState } from '../types';
 import { formatTripRange, TripDates } from '../utils/dates';
 import {
+  canTriggerPwaInstall,
   inspectOfflineCaches,
+  isIosSafari,
+  isStandalonePwa,
   OfflineStatus,
   prefetchBantayanMapTiles,
+  subscribePwaInstall,
+  triggerPwaInstall,
 } from '../utils/offline';
 
 interface LocalGuideToolsProps {
@@ -157,6 +165,32 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
     done: number;
     total: number;
   }>({ active: false, done: 0, total: 0 });
+  const [canInstallPwa, setCanInstallPwa] = useState<boolean>(() =>
+    canTriggerPwaInstall()
+  );
+  const [installedStandalone, setInstalledStandalone] = useState<boolean>(() =>
+    isStandalonePwa()
+  );
+  const showIosHint = useMemo(
+    () => !installedStandalone && !canInstallPwa && isIosSafari(),
+    [installedStandalone, canInstallPwa]
+  );
+
+  useEffect(() => {
+    const unsub = subscribePwaInstall(() => {
+      setCanInstallPwa(canTriggerPwaInstall());
+      setInstalledStandalone(isStandalonePwa());
+    });
+    return unsub;
+  }, []);
+
+  const handleInstallPwa = async () => {
+    const res = await triggerPwaInstall();
+    if (res === 'accepted') {
+      setCanInstallPwa(false);
+      setInstalledStandalone(true);
+    }
+  };
 
   const refreshOfflineStatus = useCallback(async () => {
     const status = await inspectOfflineCaches();
@@ -260,6 +294,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
     useState<SharedExpense['category']>('Food & Drinks');
   const [expSplitAmong, setExpSplitAmong] = useState<string[]>(travelers);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [sharedSummary, setSharedSummary] = useState(false);
 
   useEffect(() => {
     setExpSplitAmong(travelers);
@@ -399,7 +434,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
       ? Math.round(previewAmount / expSplitAmong.length)
       : null;
 
-  const copySettlements = async () => {
+  const buildSettlementText = () => {
     const lines = [
       `Bantayan Island Trip (${formatTripRange(tripDates)}) — Group Expense Summary`,
       `Total Shared Spend: ₱${Math.round(totalSpent).toLocaleString('en-PH')}`,
@@ -412,12 +447,36 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           )
         : ['• Everyone is settled up!']),
     ];
+    return lines.join('\n');
+  };
+
+  const copySettlements = async () => {
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await navigator.clipboard.writeText(buildSettlementText());
       setCopiedSummary(true);
       setTimeout(() => setCopiedSummary(false), 2000);
     } catch {}
   };
+
+  const shareSettlements = async () => {
+    const text = buildSettlementText();
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: `Bantayan Group Expenses (${formatTripRange(tripDates)})`,
+          text,
+        });
+        setSharedSummary(true);
+        setTimeout(() => setSharedSummary(false), 2000);
+        return;
+      }
+    } catch {}
+    await copySettlements();
+  };
+
+  const includesJan1 = Object.values(tripDates).some((d) =>
+    d.endsWith('-01-01')
+  );
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -850,23 +909,42 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               </div>
             </div>
 
-            {/* Row 3: Paid By + Live Per-Pax Preview + Consistent Primary Submit Button */}
+            {/* Row 3: Paid By + Category + Live Per-Pax Preview + Submit */}
             <div className="flex flex-col gap-2.5 border-t border-black/7 pt-3 sm:flex-row sm:items-center sm:justify-between">
-              <label className="flex items-center gap-2 text-xs text-[#5C616A]">
-                <span className="shrink-0">Paid by</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 text-xs text-[#5C616A]">
+                  <span className="shrink-0">Paid by</span>
+                  <select
+                    value={expPaidBy}
+                    onChange={(e) => setExpPaidBy(e.target.value)}
+                    aria-label="Paid by"
+                    className="rounded-lg border border-black/12 bg-white px-2.5 py-1.5 text-xs font-medium text-[#111315] focus:border-[#000000] focus:outline-none"
+                  >
+                    {travelers.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
                 <select
-                  value={expPaidBy}
-                  onChange={(e) => setExpPaidBy(e.target.value)}
-                  aria-label="Paid by"
-                  className="rounded-lg border border-black/12 bg-white px-2.5 py-1.5 text-xs font-medium text-[#111315] focus:border-[#0D6E82] focus:outline-none"
+                  value={expCategory}
+                  onChange={(e) =>
+                    setExpCategory(
+                      e.target.value as SharedExpense['category']
+                    )
+                  }
+                  aria-label="Expense category"
+                  className="rounded-lg border border-black/12 bg-white px-2 py-1.5 text-xs font-medium text-[#4A4A4A] focus:border-[#000000] focus:outline-none"
                 >
-                  {travelers.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
+                  <option value="Food & Drinks">Food &amp; Drinks</option>
+                  <option value="Boat & Tours">Boat &amp; Tours</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Stay & Fees">Stay &amp; Fees</option>
+                  <option value="Other">Other</option>
                 </select>
-              </label>
+              </div>
 
               <div className="flex items-center justify-between gap-3 sm:justify-end">
                 {previewPerPax !== null && (
@@ -893,14 +971,24 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                   Who Owes Whom
                 </p>
                 {expenses.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={copySettlements}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D6E82] hover:underline"
-                  >
-                    <Copy className="h-3 w-3" />
-                    {copiedSummary ? 'Copied' : 'Copy'}
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={copySettlements}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#000000] hover:underline"
+                    >
+                      <Copy className="h-3 w-3" />
+                      {copiedSummary ? 'Copied' : 'Copy'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={shareSettlements}
+                      className="inline-flex items-center gap-1 rounded bg-[#ECD06F]/55 px-1.5 py-0.5 text-[11px] font-semibold text-[#000000] hover:bg-[#ECD06F]"
+                    >
+                      <Share2 className="h-3 w-3" />
+                      {sharedSummary ? 'Shared' : 'Share'}
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -999,10 +1087,15 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                     className="flex items-center justify-between gap-2 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-[#111315]">
-                        {exp.description}
-                      </p>
-                      <p className="text-[11px] text-[#8A8F98]">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate font-medium text-[#000000]">
+                          {exp.description}
+                        </p>
+                        <span className="shrink-0 rounded bg-black/6 px-1.5 py-0.5 text-[9.5px] font-medium text-[#4A4A4A]">
+                          {exp.category}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#76736C]">
                         Paid by{' '}
                         <span className="text-[#3E434B]">{exp.paidBy}</span> ·
                         split {exp.splitAmong.length} ways (₱
@@ -1159,6 +1252,18 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 hotlines, and photos work without signal. Pre-save Bantayan map
                 tiles before boarding the ferry.
               </p>
+              {showIosHint && (
+                <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#000000]">
+                  <Smartphone className="h-3 w-3 shrink-0" />
+                  iPhone / iPad: tap Safari Share →{' '}
+                  <strong>Add to Home Screen</strong> to install offline.
+                </p>
+              )}
+              {installedStandalone && (
+                <p className="mt-1 text-[11px] font-semibold text-[#157F53]">
+                  Installed as offline app on this device.
+                </p>
+              )}
               {tileDownload.active && (
                 <div className="mt-2 flex items-center gap-2">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/8">
@@ -1181,28 +1286,40 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleDownloadOfflineMap}
-            disabled={
-              tileDownload.active || !isOnline || !offlineStatus.supported
-            }
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1f1f1f] disabled:opacity-40"
-          >
-            {offlineStatus.cachedTiles >= 60 && !tileDownload.active ? (
-              <>
-                <HardDrive className="h-3.5 w-3.5 text-emerald-400" />
-                Refresh Offline Map
-              </>
-            ) : (
-              <>
-                <Download className="h-3.5 w-3.5" />
-                {tileDownload.active
-                  ? 'Saving Island Map…'
-                  : 'Save Bantayan Map Offline'}
-              </>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {canInstallPwa && (
+              <button
+                type="button"
+                onClick={handleInstallPwa}
+                className="pharrell-yellow-pill inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition"
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                Install App
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={handleDownloadOfflineMap}
+              disabled={
+                tileDownload.active || !isOnline || !offlineStatus.supported
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1f1f1f] disabled:opacity-40"
+            >
+              {offlineStatus.cachedTiles >= 60 && !tileDownload.active ? (
+                <>
+                  <HardDrive className="h-3.5 w-3.5 text-emerald-400" />
+                  Refresh Offline Map
+                </>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5" />
+                  {tileDownload.active
+                    ? 'Saving Island Map…'
+                    : 'Save Bantayan Map Offline'}
+                </>
+              )}
+            </button>
+          </div>
         </section>
       </div>
 
@@ -1212,11 +1329,16 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
         className="grid grid-cols-1 gap-6 scroll-mt-24 lg:grid-cols-2"
       >
         <section className="editorial-sheet rounded-2xl p-6">
-          <p className="inline-block rounded bg-[#ECD06F]/55 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#000000]">
-            Holiday Logistics
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-block rounded bg-[#ECD06F]/55 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#000000]">
+              {includesJan1 ? 'Jan 1–3 Holiday Logistics' : 'Transit & Port Guide'}
+            </p>
+            <span className="font-mono-num text-[11px] text-[#76736C]">
+              {formatTripRange(tripDates)}
+            </span>
+          </div>
           <h2 className="font-editorial mt-1.5 text-3xl text-[#000000]">
-            Jan 1–3 Transit Alerts
+            Bus &amp; Hagnaya Ferry Guide
           </h2>
 
           <div className="mt-5 space-y-4 text-xs leading-relaxed text-[#3E434B]">
@@ -1228,23 +1350,75 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 Direct Ceres RoRo buses to Bantayan run{' '}
                 <strong>1:15 AM–11:00 PM</strong>; Hagnaya aircon{' '}
                 <strong>5:15 AM–6:45 PM</strong>, non-aircon{' '}
-                <strong>3:00 AM–9:00 PM</strong>. Confirm departure bay on{' '}
-                <strong>Dec 31</strong> during the Jan 1–2 Gatewalk/CNBT
-                transition.
+                <strong>3:00 AM–9:00 PM</strong>.
+                {includesJan1 && (
+                  <>
+                    {' '}
+                    Confirm departure bay on <strong>Dec 31</strong> during the
+                    Jan 1–2 Gatewalk/CNBT transition.
+                  </>
+                )}
               </p>
             </div>
 
             <div className="border-l-[3px] border-[#FF9398] pl-3.5">
               <p className="font-semibold text-[#000000]">
-                2. Jan 1 Ferry — Use Hagnaya Port Only
+                2. Hagnaya ↔ Santa Fe Ferry Schedule
               </p>
               <p className="mt-1">
-                <strong>Super Shuttle</strong> starts at{' '}
-                <strong>8:00 AM</strong> from Hagnaya Port on Jan 1.{' '}
-                <strong className="text-[#C81E37]">
-                  Aznar Shipping (Kawit) has NO trips on Jan 1.
-                </strong>
+                <strong>Super Shuttle</strong> (₱392/way) &amp;{' '}
+                <strong>Island Shipping</strong> (₱380/way) run ~hourly crossings
+                (~1 hr 15 min).{' '}
+                {includesJan1 && (
+                  <strong className="text-[#C81E37]">
+                    On Jan 1, Super Shuttle starts at 8:00 AM and Aznar Shipping
+                    (Kawit) has NO trips.
+                  </strong>
+                )}
               </p>
+            </div>
+
+            {/* Offline Ferry Quick-Reference Table */}
+            <div className="overflow-hidden rounded-xl border border-black/10 bg-white/75 text-[11px]">
+              <div className="flex items-center gap-1.5 border-b border-black/8 bg-black/[0.03] px-3 py-2 font-semibold text-[#000000]">
+                <Ship className="h-3.5 w-3.5" />
+                Hagnaya ↔ Santa Fe Quick Reference
+              </div>
+              <div className="divide-y divide-black/7">
+                <div className="grid grid-cols-12 gap-2 px-3 py-2">
+                  <span className="col-span-4 font-semibold text-[#000000]">
+                    Super Shuttle
+                  </span>
+                  <span className="font-mono-num col-span-5 text-[#4A4A4A]">
+                    Hagnaya ~5:30 AM–5:30 PM
+                  </span>
+                  <span className="font-mono-num col-span-3 text-right font-semibold text-[#000000]">
+                    ₱392/way
+                  </span>
+                </div>
+                <div className="grid grid-cols-12 gap-2 px-3 py-2">
+                  <span className="col-span-4 font-semibold text-[#000000]">
+                    Island Shipping
+                  </span>
+                  <span className="font-mono-num col-span-5 text-[#4A4A4A]">
+                    Hagnaya ~5:00 AM–5:30 PM
+                  </span>
+                  <span className="font-mono-num col-span-3 text-right font-semibold text-[#000000]">
+                    ₱380/way
+                  </span>
+                </div>
+                <div className="grid grid-cols-12 gap-2 px-3 py-2">
+                  <span className="col-span-4 font-semibold text-[#000000]">
+                    Santa Fe Return
+                  </span>
+                  <span className="font-mono-num col-span-5 text-[#4A4A4A]">
+                    Last trips ~4:30–5:30 PM
+                  </span>
+                  <span className="font-mono-num col-span-3 text-right text-[#4A4A4A]">
+                    ~1h 15m
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="border-l-[3px] border-[#ECD06F] pl-3.5">
@@ -1254,8 +1428,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               <p className="mt-1">
                 Cebu Port Authority pauses loading at Hagnaya wharf during high
                 tide due to <strong>2025 earthquake subsidence</strong>. Build
-                buffer time—especially returning <strong>Sunday, Jan 3</strong>{' '}
-                (reach Santa Fe Port by 11:30 AM–12:00 PM).
+                buffer time—reach Santa Fe Port by <strong>11:30 AM–12:00 PM</strong>{' '}
+                on Day 3.
               </p>
             </div>
           </div>

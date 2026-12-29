@@ -12,6 +12,9 @@ import {
   Waves,
 } from 'lucide-react';
 
+import { CustomPlan } from '../types';
+import { estimateCustomPlanFees } from '../utils/customPlan';
+
 type Tier = 'budget' | 'midrange';
 type BusOption = 'aircon' | 'non-ac';
 type FerryOption = 'island' | 'supershuttle';
@@ -40,6 +43,7 @@ function formatRange(min: number, max: number): string {
 interface BudgetCalculatorProps {
   travelers: number;
   onChangeTravelers: (count: number) => void;
+  customPlan?: CustomPlan;
 }
 
 const BUDGET_PREFS_STORAGE_KEY = 'bantayan2027_budget_prefs_v1';
@@ -53,6 +57,7 @@ interface SavedBudgetPrefs {
   scooterDays: number;
   scooterRate: number;
   replaceTourTrikes: boolean;
+  syncCustomFees: boolean;
 }
 
 function loadBudgetPrefs(): SavedBudgetPrefs {
@@ -81,6 +86,7 @@ function loadBudgetPrefs(): SavedBudgetPrefs {
             ? Math.max(0, Math.min(2000, Math.round(p.scooterRate)))
             : 350,
         replaceTourTrikes: Boolean(p.replaceTourTrikes),
+        syncCustomFees: Boolean(p.syncCustomFees),
       };
     }
   } catch {}
@@ -93,12 +99,14 @@ function loadBudgetPrefs(): SavedBudgetPrefs {
     scooterDays: 2,
     scooterRate: 350,
     replaceTourTrikes: false,
+    syncCustomFees: false,
   };
 }
 
 export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
   travelers,
   onChangeTravelers,
+  customPlan,
 }) => {
   const [initialPrefs] = useState<SavedBudgetPrefs>(loadBudgetPrefs);
   const [tier, setTier] = useState<Tier>(initialPrefs.tier);
@@ -121,6 +129,18 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
   const [replaceTourTrikes, setReplaceTourTrikes] = useState<boolean>(
     initialPrefs.replaceTourTrikes
   );
+  const [syncCustomFees, setSyncCustomFees] = useState<boolean>(
+    initialPrefs.syncCustomFees
+  );
+
+  const customFeesSummary = useMemo(
+    () => (customPlan ? estimateCustomPlanFees(customPlan, travelers) : null),
+    [customPlan, travelers]
+  );
+  const hasCustomActivityFees = Boolean(
+    customFeesSummary && customFeesSummary.items.length > 0
+  );
+  const usingCustomFees = syncCustomFees && hasCustomActivityFees;
 
   const safeDiscounted = Math.min(discountedPax, travelers);
   const regularPax = travelers - safeDiscounted;
@@ -142,6 +162,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
           scooterDays,
           scooterRate,
           replaceTourTrikes,
+          syncCustomFees,
         })
       );
     } catch {}
@@ -154,6 +175,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
     scooterDays,
     scooterRate,
     replaceTourTrikes,
+    syncCustomFees,
   ]);
 
   const updateTravelers = (next: number) => {
@@ -185,17 +207,22 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
     const stayMax = (tier === 'budget' ? 7000 : 16000) * roomUnits;
 
     const boatsNeeded = Math.ceil(travelers / 8);
-    const virginMin = boatsNeeded * 1500 + travelers * (100 + 250);
-    const virginMax = boatsNeeded * 2000 + travelers * (100 + 350);
+    const virginMin = usingCustomFees
+      ? customFeesSummary!.groupMin
+      : boatsNeeded * 1500 + travelers * (100 + 250);
+    const virginMax = usingCustomFees
+      ? customFeesSummary!.groupMax
+      : boatsNeeded * 2000 + travelers * (100 + 350);
 
     const trikeSets = Math.ceil(travelers / 6);
     const useScootersForLand = scooterCount > 0 && replaceTourTrikes;
+    const defaultLandEntrances = usingCustomFees ? 0 : travelers * (70 + 50);
     const landMin =
       (useScootersForLand ? 0 : trikeSets * 1000 + trikeSets * 300) +
-      travelers * (70 + 50);
+      defaultLandEntrances;
     const landMax =
       (useScootersForLand ? 0 : trikeSets * 1600 + trikeSets * 400) +
-      travelers * (70 + 50);
+      defaultLandEntrances;
 
     const scooterTotal =
       Math.max(0, scooterCount) *
@@ -281,21 +308,33 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
       },
       {
         id: 'virgin',
-        label: 'Virgin Island Hopping (Boat + Eco + Entry)',
-        sublabel: `₱1,500–₱2,000 boat (${boatsNeeded}x) + ₱100/pax eco + ₱250–₱350/pax entrance`,
+        label: usingCustomFees
+          ? `Custom Itinerary Activities (${customFeesSummary!.items.length} paid stops)`
+          : 'Virgin Island Hopping (Boat + Eco + Entry)',
+        sublabel: usingCustomFees
+          ? customFeesSummary!.items.map((it) => it.name).join(' · ')
+          : `₱1,500–₱2,000 boat (${boatsNeeded}x) + ₱100/pax eco + ₱250–₱350/pax entrance`,
         icon: Waves,
         groupMin: virginMin,
         groupMax: virginMax,
         perPaxMin: virginMin / travelers,
         perPaxMax: virginMax / travelers,
-        tag: 'Day 2 AM',
+        tag: usingCustomFees ? 'Custom Plan' : 'Day 2 AM',
       },
       {
         id: 'land-tour',
-        label: useScootersForLand
+        label: usingCustomFees
+          ? useScootersForLand
+            ? 'Land Tour Transport (Using Scooters)'
+            : 'Land Tour & Market Tricycles Only'
+          : useScootersForLand
           ? 'Land Tour Entrances Only (Using Scooters)'
           : 'Land Tour Trikes, Entrances & Market Run',
-        sublabel: useScootersForLand
+        sublabel: usingCustomFees
+          ? useScootersForLand
+            ? 'Tour trikes replaced by scooters · entrances synced from Custom Plan above'
+            : '2 trikes (₱1,000–₱1,600) + market trike (₱300–₱400) · entrances synced above'
+          : useScootersForLand
           ? 'Sandira ₱70 + Omagieca ₱50/pax (tour trikes replaced by scooters)'
           : '2 trikes (₱1,000–₱1,600) + Sandira ₱70 & Omagieca ₱50 + market trike (₱300–₱400)',
         icon: Car,
@@ -388,6 +427,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
     scooterDays,
     scooterRate,
     replaceTourTrikes,
+    usingCustomFees,
+    customFeesSummary,
   ]);
 
   return (
@@ -797,6 +838,34 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Optional Custom Itinerary Activity Sync Row */}
+            {hasCustomActivityFees && customFeesSummary && (
+              <div className="flex flex-col gap-2 bg-[#ECD06F]/16 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-[#000000]">
+                    Custom Itinerary Activity Fees Detected
+                  </p>
+                  <p className="text-[11px] text-[#4A4A4A]">
+                    {customFeesSummary.items.map((it) => it.name).join(', ')} (
+                    {formatRange(
+                      customFeesSummary.perPaxMin,
+                      customFeesSummary.perPaxMax
+                    )}
+                    /pax)
+                  </p>
+                </div>
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-semibold text-[#000000] ring-1 ring-black/10">
+                  <input
+                    type="checkbox"
+                    checked={syncCustomFees}
+                    onChange={(e) => setSyncCustomFees(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded accent-[#000000]"
+                  />
+                  Use Custom Plan Fees
+                </label>
+              </div>
+            )}
           </section>
 
           {/* Clean Stripe-Style Itemized Ledger Table */}

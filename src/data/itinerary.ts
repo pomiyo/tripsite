@@ -3,10 +3,7 @@ import { DayPlan } from '../types';
 export const ITINERARY_DAYS: DayPlan[] = [
   {
     day: 1,
-    dateLabel: 'Friday, January 1, 2027',
-    shortLabel: 'Day 1 • Fri, Jan 1',
     subtitle: 'Arrival & Santa Fe Beachfront',
-    themeColor: '#0284c7',
     transitBanner: {
       title: 'Morning Transit: Cebu City → Santa Fe Port',
       time: '5:15 AM – ~1:30 PM',
@@ -55,10 +52,7 @@ export const ITINERARY_DAYS: DayPlan[] = [
   },
   {
     day: 2,
-    dateLabel: 'Saturday, January 2, 2027',
-    shortLabel: 'Day 2 • Sat, Jan 2',
     subtitle: 'Virgin Island & Bantayan Center Loop',
-    themeColor: '#0891b2',
     stops: [
       {
         id: 'd2-virgin',
@@ -144,10 +138,7 @@ export const ITINERARY_DAYS: DayPlan[] = [
   },
   {
     day: 3,
-    dateLabel: 'Sunday, January 3, 2027',
-    shortLabel: 'Day 3 • Sun, Jan 3',
     subtitle: 'Sugar Beach, Coffee & Pasalubong',
-    themeColor: '#4f46e5',
     stops: [
       {
         id: 'd3-sugar',

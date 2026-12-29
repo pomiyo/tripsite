@@ -22,20 +22,28 @@ export function haversineKm(
 export interface RouteEstimate {
   distanceText: string;
   durationText: string;
+  distanceKm: number;
+  durationMin: number;
   mode: 'walk' | 'trike' | 'boat';
   isSamePoint: boolean;
 }
 
+function parseMinutesFromText(durationText: string, fallback: number): number {
+  const match = durationText.match(/(\d+)/);
+  return match ? parseInt(match[1], 10) : fallback;
+}
+
 /**
  * Computes realistic Bantayan Island travel distance & duration between two pins.
- * Uses verified local road/walk/boat figures when origin is Kota Beach, and a
- * road-factor Haversine estimate for any custom origin pin selected by the user.
+ * Single source of truth for both PlacesExplorer and CustomItineraryBuilder stats.
  */
 export function estimateTravelBetween(from: Place, to: Place): RouteEstimate {
   if (from.id === to.id) {
     return {
       distanceText: '0 m',
       durationText: 'Starting point',
+      distanceKm: 0,
+      durationMin: 0,
       mode: 'walk',
       isSamePoint: true,
     };
@@ -43,9 +51,15 @@ export function estimateTravelBetween(from: Place, to: Place): RouteEstimate {
 
   // Exact verified reference from Kota Beach
   if (from.id === 'kota-beach') {
+    const mins = parseMinutesFromText(
+      to.refFromKota.durationText,
+      Math.max(4, Math.round((to.refFromKota.distanceKm / 25) * 60))
+    );
     return {
       distanceText: to.refFromKota.label,
       durationText: to.refFromKota.durationText,
+      distanceKm: to.refFromKota.distanceKm,
+      durationMin: mins,
       mode: to.refFromKota.mode,
       isSamePoint: false,
     };
@@ -57,30 +71,40 @@ export function estimateTravelBetween(from: Place, to: Place): RouteEstimate {
     'kota-beach__mj-square': {
       distanceText: '550 m',
       durationText: '~7 min walk',
+      distanceKm: 0.55,
+      durationMin: 7,
       mode: 'walk',
       isSamePoint: false,
     },
     'ayo-cafe__sugar-beach': {
       distanceText: '850 m',
       durationText: '~11 min walk',
+      distanceKm: 0.85,
+      durationMin: 11,
       mode: 'walk',
       isSamePoint: false,
     },
     'omagieca-mangrove__sandira-beach': {
       distanceText: '3.8 km',
       durationText: '~10 min trike',
+      distanceKm: 3.8,
+      durationMin: 10,
       mode: 'trike',
       isSamePoint: false,
     },
     'omagieca-mangrove__st-peter-parish': {
       distanceText: '4.7 km',
       durationText: '~12 min trike',
+      distanceKm: 4.7,
+      durationMin: 12,
       mode: 'trike',
       isSamePoint: false,
     },
     'bantayan-dried-fish-market__st-peter-parish': {
       distanceText: '220 m',
       durationText: '~3 min walk',
+      distanceKm: 0.22,
+      durationMin: 3,
       mode: 'walk',
       isSamePoint: false,
     },
@@ -98,6 +122,8 @@ export function estimateTravelBetween(from: Place, to: Place): RouteEstimate {
     return {
       distanceText: `${seaKm.toFixed(1)} km by sea`,
       durationText: `~${mins} min boat`,
+      distanceKm: seaKm,
+      durationMin: mins,
       mode: 'boat',
       isSamePoint: false,
     };
@@ -111,6 +137,8 @@ export function estimateTravelBetween(from: Place, to: Place): RouteEstimate {
     return {
       distanceText: `${meters} m`,
       durationText: `~${walkMins} min walk`,
+      distanceKm: meters / 1000,
+      durationMin: walkMins,
       mode: 'walk',
       isSamePoint: false,
     };
@@ -121,6 +149,8 @@ export function estimateTravelBetween(from: Place, to: Place): RouteEstimate {
   return {
     distanceText: `${roadKm.toFixed(1)} km`,
     durationText: `~${trikeMins} min trike`,
+    distanceKm: roadKm,
+    durationMin: trikeMins,
     mode: 'trike',
     isSamePoint: false,
   };

@@ -545,6 +545,7 @@ export const App: React.FC = () => {
             <BudgetCalculator
               travelers={travelers}
               onChangeTravelers={setTravelers}
+              customPlan={activeCustomPlan}
             />
           )}
           {activeTab === 'scooters' && <MotorcycleGuide />}

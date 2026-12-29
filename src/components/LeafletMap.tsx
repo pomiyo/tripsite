@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Layers } from 'lucide-react';
+import { Layers, Loader2, LocateFixed } from 'lucide-react';
 import { Place } from '../types';
 
 export interface MapStopMarker {
@@ -185,10 +185,13 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const activeTileUrlRef = useRef<string>('');
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const userLocationLayerRef = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelectPlace);
   onSelectRef.current = onSelectPlace;
 
   const [mapStyle, setMapStyle] = useState<MapStyleId>('modern');
+  const [locating, setLocating] = useState<boolean>(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   const getEffectivePadding = (): {
     tl: [number, number];
@@ -229,8 +232,10 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     activeTileUrlRef.current = MAP_TILES.modern.url;
 
     const group = L.layerGroup().addTo(map);
+    const userGroup = L.layerGroup().addTo(map);
     mapRef.current = map;
     layerGroupRef.current = group;
+    userLocationLayerRef.current = userGroup;
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
@@ -244,8 +249,74 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       tileLayerRef.current = null;
       activeTileUrlRef.current = '';
       layerGroupRef.current = null;
+      userLocationLayerRef.current = null;
     };
   }, []);
+
+  const handleLocateMe = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const map = mapRef.current;
+    const userGroup = userLocationLayerRef.current;
+    if (!map || !userGroup) return;
+
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setLocationNotice('GPS not supported on this browser');
+      setTimeout(() => setLocationNotice(null), 2600);
+      return;
+    }
+
+    setLocating(true);
+    setLocationNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const { latitude, longitude, accuracy } = pos.coords;
+        userGroup.clearLayers();
+
+        if (accuracy && accuracy < 1500) {
+          L.circle([latitude, longitude], {
+            radius: accuracy,
+            color: '#000000',
+            weight: 1,
+            fillColor: '#ECD06F',
+            fillOpacity: 0.22,
+            interactive: false,
+          }).addTo(userGroup);
+        }
+
+        const youIcon = L.divIcon({
+          className: 'bantayan-marker',
+          html: `
+            <div style="position:relative;width:18px;height:18px;transform:translate(-50%,-50%);">
+              <span class="pin-pulse" style="position:absolute;inset:0;border-radius:9999px;background:#FF9398;"></span>
+              <span style="position:absolute;inset:2px;border-radius:9999px;background:#000000;border:2.5px solid #ECD06F;box-shadow:0 4px 12px rgba(0,0,0,0.4);"></span>
+            </div>
+          `,
+          iconSize: [0, 0],
+        });
+
+        L.marker([latitude, longitude], {
+          icon: youIcon,
+          zIndexOffset: 1200,
+        })
+          .bindTooltip(
+            `<div style="font-weight:700;font-size:11px;color:#000000;">You are here</div><div style="font-size:10px;color:#4A4A4A;">±${Math.round(
+              accuracy || 0
+            )} m GPS</div>`,
+            { direction: 'top', offset: [0, -10] }
+          )
+          .addTo(userGroup);
+
+        map.flyTo([latitude, longitude], 15, { duration: 0.8 });
+      },
+      () => {
+        setLocating(false);
+        setLocationNotice('Enable location access to see yourself on the map');
+        setTimeout(() => setLocationNotice(null), 3000);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  };
 
   // Switch tile layer only when URL changes (Map <-> Dark swaps instantly via CSS with zero flicker)
   useEffect(() => {
@@ -440,31 +511,54 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         aria-label="Interactive Bantayan Island Map"
       />
 
-      {/* Floating Map Layer Switcher — positioned cleanly on mobile (above peek card) & desktop (top-right) */}
+      {/* Floating Map Layer Switcher + Offline GPS Locate Me */}
       {showStyleSwitcher && (
         <div
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          className="glass-dark absolute bottom-[174px] right-3 z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-white/70 lg:bottom-auto lg:right-4 lg:top-[72px]"
+          className="absolute bottom-[174px] right-3 z-[400] flex items-center gap-1.5 lg:bottom-auto lg:right-4 lg:top-[72px]"
         >
-          <Layers className="ml-1.5 h-3 w-3 text-[#ECD06F]" />
-          {(['modern', 'dark', 'satellite'] as MapStyleId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMapStyle(id);
-              }}
-              className={`rounded-full px-2.5 py-1 transition ${
-                mapStyle === id
-                  ? 'pharrell-yellow-pill'
-                  : 'text-white/75 hover:text-white'
-              }`}
-            >
-              {MAP_TILES[id].label}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={handleLocateMe}
+            disabled={locating}
+            title="Show my live GPS location on the map (works offline)"
+            aria-label="Locate me via GPS"
+            className="glass-dark flex h-8 w-8 items-center justify-center rounded-full text-[#ECD06F] transition hover:bg-[#000000] hover:text-[#FF9398] disabled:opacity-60"
+          >
+            {locating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <LocateFixed className="h-3.5 w-3.5" />
+            )}
+          </button>
+
+          <div className="glass-dark flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-white/70">
+            <Layers className="ml-1.5 h-3 w-3 text-[#ECD06F]" />
+            {(['modern', 'dark', 'satellite'] as MapStyleId[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMapStyle(id);
+                }}
+                className={`rounded-full px-2.5 py-1 transition ${
+                  mapStyle === id
+                    ? 'pharrell-yellow-pill'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                {MAP_TILES[id].label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {locationNotice && (
+        <div className="glass-dark pointer-events-none absolute bottom-[214px] right-3 z-[410] rounded-full px-3 py-1.5 text-[10.5px] font-medium text-[#FF9398] lg:bottom-auto lg:right-4 lg:top-[114px]">
+          {locationNotice}
         </div>
       )}
     </div>

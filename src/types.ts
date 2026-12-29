@@ -70,10 +70,7 @@ export interface ItineraryStop {
 
 export interface DayPlan {
   day: 1 | 2 | 3;
-  dateLabel: string;
-  shortLabel: string;
   subtitle: string;
-  themeColor: string;
   transitBanner?: {
     title: string;
     time: string;
