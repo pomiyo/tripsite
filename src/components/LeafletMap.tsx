@@ -26,25 +26,34 @@ type MapStyleId = 'modern' | 'dark' | 'satellite';
  */
 const MAP_TILES: Record<
   MapStyleId,
-  { label: string; url: string; attribution: string; cssClass: string }
+  {
+    label: string;
+    url: string;
+    attribution: string;
+    cssClass: string;
+    maxNativeZoom: number;
+  }
 > = {
   modern: {
     label: 'Map',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
     cssClass: 'map-style-modern',
+    maxNativeZoom: 19,
   },
   dark: {
     label: 'Dark',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
     cssClass: 'map-style-dark',
+    maxNativeZoom: 19,
   },
   satellite: {
     label: 'Satellite',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri — World Imagery',
-    cssClass: '',
+    cssClass: 'map-style-satellite',
+    maxNativeZoom: 17,
   },
 };
 
@@ -166,6 +175,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const activeTileUrlRef = useRef<string>('');
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelectPlace);
   onSelectRef.current = onSelectPlace;
@@ -204,9 +214,11 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
     const tile = L.tileLayer(MAP_TILES.modern.url, {
       attribution: MAP_TILES.modern.attribution,
+      maxNativeZoom: MAP_TILES.modern.maxNativeZoom,
       maxZoom: 19,
     }).addTo(map);
     tileLayerRef.current = tile;
+    activeTileUrlRef.current = MAP_TILES.modern.url;
 
     const group = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -222,22 +234,29 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       map.remove();
       mapRef.current = null;
       tileLayerRef.current = null;
+      activeTileUrlRef.current = '';
       layerGroupRef.current = null;
     };
   }, []);
 
-  // Switch tile style dynamically
+  // Switch tile layer only when URL changes (Map <-> Dark swaps instantly via CSS with zero flicker)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const spec = MAP_TILES[mapStyle];
+    if (activeTileUrlRef.current === spec.url) return;
+
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
-    tileLayerRef.current = L.tileLayer(spec.url, {
+    const nextTile = L.tileLayer(spec.url, {
       attribution: spec.attribution,
+      maxNativeZoom: spec.maxNativeZoom,
       maxZoom: 19,
     }).addTo(map);
+    nextTile.bringToBack();
+    tileLayerRef.current = nextTile;
+    activeTileUrlRef.current = spec.url;
   }, [mapStyle]);
 
   // Re-render markers & route polylines
@@ -405,22 +424,30 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   }, [activePlaceId, originPlaceId, markers]);
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative ${MAP_TILES[mapStyle].cssClass} ${className}`}>
+      {/* Keep className static on containerRef so React never overwrites Leaflet's .leaflet-container classes */}
       <div
         ref={containerRef}
-        className={`h-full w-full ${MAP_TILES[mapStyle].cssClass}`}
+        className="h-full w-full"
         aria-label="Interactive Bantayan Island Map"
       />
 
       {/* Floating Map Layer Switcher — positioned cleanly on mobile (above peek card) & desktop (top-right) */}
       {showStyleSwitcher && (
-        <div className="glass-dark absolute bottom-[174px] right-3 z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-white/70 lg:bottom-auto lg:right-4 lg:top-[72px]">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          className="glass-dark absolute bottom-[174px] right-3 z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-white/70 lg:bottom-auto lg:right-4 lg:top-[72px]"
+        >
           <Layers className="ml-1.5 h-3 w-3 text-[#ECD06F]" />
           {(['modern', 'dark', 'satellite'] as MapStyleId[]).map((id) => (
             <button
               key={id}
               type="button"
-              onClick={() => setMapStyle(id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setMapStyle(id);
+              }}
               className={`rounded-full px-2.5 py-1 transition ${
                 mapStyle === id
                   ? 'pharrell-yellow-pill'

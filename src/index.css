@@ -208,8 +208,16 @@
   filter: invert(100%) hue-rotate(192deg) brightness(0.9) contrast(0.96) saturate(0.7);
 }
 
-.map-style-dark.leaflet-container {
+.map-style-dark .leaflet-container {
   background: #080808;
+}
+
+.map-style-satellite .leaflet-tile-pane {
+  filter: none;
+}
+
+.map-style-satellite .leaflet-container {
+  background: #0c1926;
 }
 
 .leaflet-control-attribution {
