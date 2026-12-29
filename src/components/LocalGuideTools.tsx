@@ -191,6 +191,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
     }
   });
   const [newItemLabel, setNewItemLabel] = useState('');
+  const [packingFilter, setPackingFilter] = useState<'all' | 'todo'>('all');
 
   // Expense splitter state
   const [storedNames, setStoredNames] = useState<string[]>(() => {
@@ -274,6 +275,13 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
     [customItems]
   );
   const checklistDone = allChecklist.filter((it) => checkedMap[it.id]).length;
+  const visibleChecklist = useMemo(
+    () =>
+      packingFilter === 'todo'
+        ? allChecklist.filter((it) => !checkedMap[it.id])
+        : allChecklist,
+    [allChecklist, checkedMap, packingFilter]
+  );
 
   const addCustomChecklistItem = (e: React.FormEvent) => {
     e.preventDefault();
@@ -359,6 +367,14 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
     [travelers, expenses]
   );
 
+  const previewAmount = parseFloat(expAmount);
+  const previewPerPax =
+    !Number.isNaN(previewAmount) &&
+    previewAmount > 0 &&
+    expSplitAmong.length > 0
+      ? Math.round(previewAmount / expSplitAmong.length)
+      : null;
+
   const copySettlements = async () => {
     const lines = [
       `Bantayan Island Trip (${formatTripRange(tripDates)}) — Group Expense Summary`,
@@ -379,186 +395,786 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
     } catch {}
   };
 
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="space-y-8">
-      {/* Editorial Masthead */}
-      <header className="flex flex-col gap-3 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      {/* Editorial Masthead + Quick Section Jump Links */}
+      <header className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-[#0D6E82]">
             Santa Fe (11.1536°N, 123.8090°E) · {formatTripRange(tripDates)}
           </p>
           <h1 className="font-editorial mt-1 text-4xl leading-none text-[#111315] sm:text-5xl">
-            Local Guide &amp; Tools
+            Group Tools &amp; Local Guide
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-[#5C616A]">
-            Weather &amp; sea outlook, offline map storage, transit logistics,
-            LGU emergency hotlines, packing checklist, and expense settlement.
-          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onRefreshWeather}
-          disabled={weatherLoading || !isOnline}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-black/12 bg-white px-3.5 py-2 text-xs font-medium text-[#111315] transition hover:bg-[#F7F6F2] disabled:opacity-45 sm:self-auto"
+        {/* Clean Anchor Nav for Instant Jumping */}
+        <nav
+          aria-label="Guide sections"
+          className="flex flex-wrap items-center gap-1.5 text-xs"
         >
-          <RefreshCw
-            className={`h-3.5 w-3.5 text-[#0D6E82] ${
-              weatherLoading ? 'animate-spin' : ''
-            }`}
-          />
-          {weatherLoading ? 'Updating forecast…' : 'Refresh Weather'}
-        </button>
+          {[
+            { id: 'guide-tools', label: 'Tools' },
+            { id: 'guide-weather', label: 'Weather & Offline' },
+            { id: 'guide-advisories', label: 'Advisories' },
+            { id: 'guide-emergency', label: 'Emergency' },
+          ].map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollToSection(item.id)}
+              className={`rounded-md px-2.5 py-1.5 font-medium transition ${
+                idx === 0
+                  ? 'bg-[#111315] text-white'
+                  : 'text-[#5C616A] hover:bg-black/5 hover:text-[#111315]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      {/* SECTION 0: Offline Access & Island Map Prefetcher */}
-      <section className="editorial-sheet flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          {isOnline ? (
-            <Wifi className="mt-0.5 h-4 w-4 shrink-0 text-[#157F53]" />
-          ) : (
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
-          )}
-          <div>
-            <div className="flex flex-wrap items-center gap-x-2 text-xs">
-              <span className="font-semibold text-[#111315]">
-                Offline Trip Access
-              </span>
-              <span
-                className={`font-medium ${
-                  isOnline ? 'text-[#157F53]' : 'text-[#B45309]'
-                }`}
-              >
-                · {isOnline ? 'Online' : 'Running Offline'}
-              </span>
-              {offlineStatus.swReady && (
-                <span className="font-mono-num text-[11px] text-[#5C616A]">
-                  · {offlineStatus.cachedAssets} app files cached
-                </span>
-              )}
-              {offlineStatus.cachedTiles > 0 && (
-                <span className="font-mono-num text-[11px] text-[#0D6E82]">
-                  · {offlineStatus.cachedTiles} map tiles saved
-                </span>
-              )}
+      {/* SECTION 1 (TOP PRIORITY): Interactive Group Workbench — Packing List + Group Expense Splitter */}
+      <section
+        id="guide-tools"
+        className="grid grid-cols-1 items-stretch gap-6 scroll-mt-24 lg:grid-cols-12"
+      >
+        {/* Packing List (5 cols, full-height aligned) */}
+        <div className="editorial-sheet flex flex-col rounded-2xl p-6 lg:col-span-5">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
+                Pre-Trip Checklist
+              </p>
+              <h2 className="font-editorial mt-0.5 text-[32px] leading-none text-[#111315]">
+                Packing List
+              </h2>
             </div>
-            <p className="mt-0.5 text-xs text-[#5C616A]">
-              All 37 spots, itineraries, budget, scooter rules, emergency
-              hotlines, and photos work without signal. Add to your Home Screen
-              or pre-save Bantayan map tiles before boarding the ferry.
-            </p>
-            {tileDownload.active && (
-              <div className="mt-2 flex items-center gap-2">
-                <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/8">
-                  <div
-                    className="h-full bg-[#0D6E82] transition-all"
-                    style={{
-                      width: `${Math.round(
-                        (tileDownload.done / Math.max(1, tileDownload.total)) *
-                          100
-                      )}%`,
-                    }}
-                  />
-                </div>
-                <span className="font-mono-num text-[10.5px] text-[#5C616A]">
-                  {tileDownload.done}/{tileDownload.total} tiles
-                </span>
+
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-md bg-[#F2F0EB] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setPackingFilter('all')}
+                  className={`rounded px-2 py-0.5 font-medium transition ${
+                    packingFilter === 'all'
+                      ? 'bg-white text-[#111315] shadow-2xs'
+                      : 'text-[#5C616A]'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPackingFilter('todo')}
+                  className={`rounded px-2 py-0.5 font-medium transition ${
+                    packingFilter === 'todo'
+                      ? 'bg-white text-[#111315] shadow-2xs'
+                      : 'text-[#5C616A]'
+                  }`}
+                >
+                  Left
+                </button>
               </div>
+              <span className="font-mono-num text-xs font-semibold text-[#0D6E82]">
+                {checklistDone}/{allChecklist.length}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-3.5 h-1 overflow-hidden rounded-full bg-black/8">
+            <div
+              className="h-full bg-[#0D6E82] transition-all duration-300"
+              style={{
+                width: `${
+                  allChecklist.length
+                    ? (checklistDone / allChecklist.length) * 100
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
+
+          <div className="mt-3 flex-1 max-h-[460px] divide-y divide-black/7 overflow-y-auto pr-1 coastal-scroll">
+            {visibleChecklist.length === 0 ? (
+              <p className="py-10 text-center text-xs text-[#8A8F98]">
+                Everything packed and ready for Bantayan.
+              </p>
+            ) : (
+              visibleChecklist.map((item) => {
+                const isChecked = Boolean(checkedMap[item.id]);
+                const isCustom = item.id.startsWith('custom-');
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() =>
+                      setCheckedMap((prev) => ({
+                        ...prev,
+                        [item.id]: !prev[item.id],
+                      }))
+                    }
+                    role="checkbox"
+                    aria-checked={isChecked}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setCheckedMap((prev) => ({
+                          ...prev,
+                          [item.id]: !prev[item.id],
+                        }));
+                      }
+                    }}
+                    className="flex cursor-pointer items-start gap-3 py-2.5 transition-colors hover:bg-[#FAF9F6]/80"
+                  >
+                    <span
+                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
+                        isChecked
+                          ? 'border-[#157F53] bg-[#157F53] text-white'
+                          : 'border-black/25 bg-white'
+                      }`}
+                    >
+                      {isChecked && <Check className="h-3 w-3 stroke-[3]" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-xs font-medium leading-snug ${
+                          isChecked
+                            ? 'text-[#8A8F98] line-through'
+                            : 'text-[#111315]'
+                        }`}
+                      >
+                        {item.label}
+                      </p>
+                      {item.note && (
+                        <p className="mt-0.5 text-[11px] leading-snug text-[#8A8F98]">
+                          {item.note}
+                        </p>
+                      )}
+                    </div>
+                    {isCustom && (
+                      <button
+                        type="button"
+                        aria-label="Remove custom item"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCustomItems((prev) =>
+                            prev.filter((c) => c.id !== item.id)
+                          );
+                        }}
+                        className="text-[#8A8F98] hover:text-[#B42318]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })
             )}
           </div>
+
+          <form
+            onSubmit={addCustomChecklistItem}
+            className="mt-4 flex gap-2 border-t border-black/8 pt-4"
+          >
+            <input
+              type="text"
+              value={newItemLabel}
+              onChange={(e) => setNewItemLabel(e.target.value)}
+              placeholder="Add item (snorkel mask, cards…)"
+              className="flex-1 rounded-lg border border-black/12 bg-[#FAF9F6] px-3 py-2 text-xs text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#111315] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#252A30]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add
+            </button>
+          </form>
         </div>
 
-        <button
-          type="button"
-          onClick={handleDownloadOfflineMap}
-          disabled={tileDownload.active || !isOnline || !offlineStatus.supported}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#111315] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#252A30] disabled:opacity-40"
-        >
-          {offlineStatus.cachedTiles >= 60 && !tileDownload.active ? (
-            <>
-              <HardDrive className="h-3.5 w-3.5 text-emerald-400" />
-              Refresh Offline Map
-            </>
-          ) : (
-            <>
-              <Download className="h-3.5 w-3.5" />
-              {tileDownload.active
-                ? 'Saving Island Map…'
-                : 'Save Bantayan Map Offline'}
-            </>
-          )}
-        </button>
-      </section>
-
-      {/* SECTION 1: Weather & Sea Outlook (Clean 3-Column Editorial Strip) */}
-      <section className="editorial-sheet overflow-hidden rounded-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 px-6 py-4">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
-              Weather &amp; Sea Outlook
-            </span>
-            <span className="text-black/20">·</span>
-            <span className="text-[#0D6E82] font-medium">
-              {weather.source === 'open-meteo-live'
-                ? 'Live Open-Meteo'
-                : 'Seasonal Forecast'}
-            </span>
-          </div>
-          <span className="text-[11px] text-[#8A8F98]">{weather.updatedAt}</span>
-        </div>
-
-        <div className="grid grid-cols-1 divide-y divide-black/8 md:grid-cols-3 md:divide-x md:divide-y-0">
-          {weather.days.map((d) => (
-            <div key={d.date} className="p-6">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-[#0D6E82]">
-                    {d.dayLabel}
-                  </p>
-                  <p className="mt-0.5 text-sm font-medium text-[#111315]">
-                    {d.condition}
-                  </p>
-                </div>
-                <WeatherIcon icon={d.icon} className="h-5 w-5" />
-              </div>
-
-              <div className="mt-4 flex items-baseline gap-2.5">
-                <span className="font-mono-num text-3xl font-semibold tracking-tight text-[#111315]">
-                  {d.tempMin}–{d.tempMax}°C
-                </span>
-                <span className="font-mono-num text-xs text-[#5C616A]">
-                  {d.rainChance}% rain
-                </span>
-              </div>
-
-              <dl className="mt-4 space-y-1.5 border-t border-black/7 pt-3 text-xs">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[#8A8F98]">Waves</dt>
-                  <dd className="font-mono-num font-medium text-[#111315]">
-                    {d.waveHeightM}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[#8A8F98]">Wind</dt>
-                  <dd className="font-mono-num font-medium text-[#111315]">
-                    {d.windKmh} km/h {d.windDir}
-                  </dd>
-                </div>
-                <p className="pt-1 text-[11px] font-medium text-[#0D6E82]">
-                  {d.seaState}
-                </p>
-              </dl>
+        {/* Group Expense Splitter (7 cols, refined alignment & form ergonomics) */}
+        <div className="editorial-sheet flex flex-col rounded-2xl p-6 lg:col-span-7">
+          {/* Single-Row Balanced Header */}
+          <div className="flex flex-col gap-3 border-b border-black/8 pb-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D6E82]">
+                {travelersCount}-Traveler Auto-Settler · Saved Locally
+              </p>
+              <h2 className="font-editorial mt-0.5 text-[32px] leading-none text-[#111315]">
+                Group Expense Splitter
+              </h2>
             </div>
-          ))}
-        </div>
 
-        <div className="border-t border-black/8 bg-[#FAF9F6] px-6 py-3 text-xs leading-relaxed text-[#5C616A]">
-          {weather.note}
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="inline-flex items-center gap-1 rounded-lg border border-black/12 bg-[#FAF9F6] px-1.5 py-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeTravelers(Math.max(1, travelersCount - 1))
+                  }
+                  disabled={travelersCount <= 1}
+                  aria-label="Decrease travelers in expense splitter"
+                  className="flex h-6 w-6 items-center justify-center rounded hover:bg-black/5 disabled:opacity-30"
+                >
+                  <Minus className="h-3 w-3" />
+                </button>
+                <span className="font-mono-num min-w-[44px] text-center text-xs font-semibold text-[#111315]">
+                  {travelersCount} pax
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeTravelers(Math.min(30, travelersCount + 1))
+                  }
+                  disabled={travelersCount >= 30}
+                  aria-label="Increase travelers in expense splitter"
+                  className="flex h-6 w-6 items-center justify-center rounded hover:bg-black/5 disabled:opacity-30"
+                >
+                  <Plus className="h-3 w-3" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setEditingNames((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 py-1.5 text-xs font-medium text-[#111315] transition hover:bg-[#F7F6F2]"
+              >
+                <Users className="h-3.5 w-3.5 text-[#0D6E82]" />
+                {editingNames ? 'Done' : 'Edit Names'}
+              </button>
+            </div>
+          </div>
+
+          {/* 3-Metric Tabular Strip */}
+          <dl className="grid grid-cols-3 divide-x divide-black/8 border-b border-black/8 py-3.5">
+            <div className="pr-3">
+              <dt className="text-[11px] text-[#8A8F98]">Total Tracked</dt>
+              <dd className="font-mono-num mt-0.5 text-xl font-semibold text-[#111315]">
+                ₱{Math.round(totalSpent).toLocaleString('en-PH')}
+              </dd>
+            </div>
+            <div className="px-4">
+              <dt className="text-[11px] text-[#8A8F98]">Avg / Person</dt>
+              <dd className="font-mono-num mt-0.5 text-xl font-semibold text-[#0D6E82]">
+                ₱
+                {Math.round(
+                  totalSpent / Math.max(1, travelersCount)
+                ).toLocaleString('en-PH')}
+              </dd>
+            </div>
+            <div className="pl-4">
+              <dt className="text-[11px] text-[#8A8F98]">Transfers</dt>
+              <dd className="font-mono-num mt-0.5 text-xl font-semibold text-[#111315]">
+                {settlements.length}
+              </dd>
+            </div>
+          </dl>
+
+          {/* Editable Traveler Names */}
+          {editingNames && (
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-black/8 bg-[#FAF9F6] p-3 sm:grid-cols-3">
+              {travelers.map((name, idx) => (
+                <input
+                  key={idx}
+                  type="text"
+                  value={storedNames[idx] ?? name}
+                  placeholder={`Traveler ${idx + 1}`}
+                  onChange={(e) => handleRenameTraveler(idx, e.target.value)}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim()) {
+                      handleRenameTraveler(idx, `Traveler ${idx + 1}`);
+                    }
+                  }}
+                  className="rounded-lg border border-black/12 bg-white px-2.5 py-1.5 text-xs font-medium text-[#111315] focus:border-[#0D6E82] focus:outline-none"
+                  aria-label={`Traveler ${idx + 1} name`}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Quick-Fill Shortcuts (Single Clean Row) */}
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-[#8A8F98]">Presets:</span>
+            {[
+              {
+                label: 'Virgin Island Boat · ₱1,800',
+                desc: 'Virgin Island Boat',
+                amount: 1800,
+                cat: 'Boat & Tours' as const,
+              },
+              {
+                label: 'Day 2 Trikes · ₱1,400',
+                desc: 'Day 2 Land Trikes',
+                amount: 1400,
+                cat: 'Transport' as const,
+              },
+              {
+                label: 'MJ Square Dinner · ₱2,400',
+                desc: 'MJ Square Seafood Dinner',
+                amount: 2400,
+                cat: 'Food & Drinks' as const,
+              },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() =>
+                  loadSampleExpense(preset.desc, preset.amount, preset.cat)
+                }
+                className="rounded-md border border-black/8 bg-[#FAF9F6] px-2.5 py-1 font-medium text-[#3E434B] transition hover:border-black/15 hover:bg-white hover:text-[#111315]"
+              >
+                + {preset.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Add Expense Form — Spacious 2-Row Layout (No Truncated Inputs or Orphan Buttons) */}
+          <form
+            onSubmit={addExpense}
+            className="mt-3 space-y-3 rounded-xl border border-black/8 bg-[#FAF9F6] p-4"
+          >
+            {/* Row 1: Wide Description + Crisp Peso Amount */}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+              <div className="sm:col-span-7">
+                <input
+                  type="text"
+                  value={expDesc}
+                  onChange={(e) => setExpDesc(e.target.value)}
+                  placeholder="Expense (e.g., Virgin Island boat, seafood dinner)"
+                  className="w-full rounded-lg border border-black/12 bg-white px-3 py-2 text-xs text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:outline-none"
+                  required
+                />
+              </div>
+              <div className="relative sm:col-span-5">
+                <span className="font-mono-num pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#8A8F98]">
+                  ₱
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={expAmount}
+                  onChange={(e) => setExpAmount(e.target.value)}
+                  placeholder="0.00"
+                  aria-label="Expense amount in Philippine pesos"
+                  className="font-mono-num w-full rounded-lg border border-black/12 bg-white py-2 pl-7 pr-3 text-xs font-semibold text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:outline-none"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Row 2: Split Selector */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-[#5C616A]">
+                  Split among ({expSplitAmong.length} of {travelersCount})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExpSplitAmong(travelers)}
+                  className="font-medium text-[#0D6E82] hover:underline"
+                >
+                  Select all
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {travelers.map((person) => {
+                  const included = expSplitAmong.includes(person);
+                  return (
+                    <button
+                      key={person}
+                      type="button"
+                      onClick={() =>
+                        setExpSplitAmong((prev) =>
+                          prev.includes(person)
+                            ? prev.filter((p) => p !== person)
+                            : [...prev, person]
+                        )
+                      }
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                        included
+                          ? 'bg-[#111315] text-white'
+                          : 'bg-white text-[#8A8F98] ring-1 ring-black/10 hover:text-[#111315]'
+                      }`}
+                    >
+                      {person}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Row 3: Paid By + Live Per-Pax Preview + Consistent Primary Submit Button */}
+            <div className="flex flex-col gap-2.5 border-t border-black/7 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex items-center gap-2 text-xs text-[#5C616A]">
+                <span className="shrink-0">Paid by</span>
+                <select
+                  value={expPaidBy}
+                  onChange={(e) => setExpPaidBy(e.target.value)}
+                  aria-label="Paid by"
+                  className="rounded-lg border border-black/12 bg-white px-2.5 py-1.5 text-xs font-medium text-[#111315] focus:border-[#0D6E82] focus:outline-none"
+                >
+                  {travelers.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
+                {previewPerPax !== null && (
+                  <span className="font-mono-num text-[11px] text-[#0D6E82]">
+                    ₱{previewPerPax.toLocaleString('en-PH')}/pax
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#111315] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#252A30]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Expense
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* Settlements & Net Balances (Razor-Aligned Grid Borders) */}
+          <div className="mt-5 grid grid-cols-1 gap-6 border-t border-black/8 pt-4 sm:grid-cols-2">
+            <div>
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
+                  Who Owes Whom
+                </p>
+                {expenses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={copySettlements}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D6E82] hover:underline"
+                  >
+                    <Copy className="h-3 w-3" />
+                    {copiedSummary ? 'Copied' : 'Copy'}
+                  </button>
+                )}
+              </div>
+
+              {settlements.length === 0 ? (
+                <p className="mt-2.5 text-xs leading-relaxed text-[#8A8F98]">
+                  {expenses.length === 0
+                    ? 'Add shared trip expenses above to auto-calculate settlements.'
+                    : `All ${travelersCount} ${
+                        travelersCount === 1 ? 'traveler is' : 'travelers are'
+                      } settled up.`}
+                </p>
+              ) : (
+                <ul className="mt-2 divide-y divide-black/7">
+                  {settlements.map((s, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-center justify-between py-2 text-xs"
+                    >
+                      <span className="flex items-center gap-1.5 text-[#3E434B]">
+                        <strong className="font-semibold text-[#111315]">
+                          {s.from}
+                        </strong>
+                        <ArrowRight className="h-3 w-3 text-[#8A8F98]" />
+                        <strong className="font-semibold text-[#0D6E82]">
+                          {s.to}
+                        </strong>
+                      </span>
+                      <span className="font-mono-num font-semibold text-[#111315]">
+                        ₱{s.amount.toLocaleString('en-PH')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
+                  Net Balances ({travelersCount})
+                </p>
+                <span className="text-[10px] text-[#8A8F98]">
+                  + gets / − owes
+                </span>
+              </div>
+              <div className="mt-2 grid max-h-40 grid-cols-2 gap-x-5 overflow-y-auto pr-0.5 coastal-scroll">
+                {travelers.map((t) => {
+                  const bal = Math.round(balances[t] || 0);
+                  return (
+                    <div
+                      key={t}
+                      className="flex items-center justify-between border-b border-black/7 py-1.5 text-xs"
+                    >
+                      <span className="truncate text-[#3E434B]">{t}</span>
+                      <span
+                        className={`font-mono-num font-semibold ${
+                          bal > 0
+                            ? 'text-[#157F53]'
+                            : bal < 0
+                            ? 'text-[#B42318]'
+                            : 'text-[#8A8F98]'
+                        }`}
+                      >
+                        {bal > 0
+                          ? `+₱${bal}`
+                          : bal < 0
+                          ? `-₱${Math.abs(bal)}`
+                          : '₱0'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Recorded Expenses Ledger */}
+          {expenses.length > 0 && (
+            <div className="mt-5 border-t border-black/8 pt-4">
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className="font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
+                  Recorded Expenses ({expenses.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExpenses([])}
+                  className="text-[11px] font-medium text-[#B42318] hover:underline"
+                >
+                  Clear all
+                </button>
+              </div>
+              <div className="max-h-52 divide-y divide-black/7 overflow-y-auto pr-1 coastal-scroll">
+                {expenses.map((exp) => (
+                  <div
+                    key={exp.id}
+                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-[#111315]">
+                        {exp.description}
+                      </p>
+                      <p className="text-[11px] text-[#8A8F98]">
+                        Paid by{' '}
+                        <span className="text-[#3E434B]">{exp.paidBy}</span> ·
+                        split {exp.splitAmong.length} ways (₱
+                        {Math.round(
+                          exp.amount / Math.max(1, exp.splitAmong.length)
+                        ).toLocaleString('en-PH')}
+                        /pax)
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <span className="font-mono-num font-semibold text-[#111315]">
+                        ₱{Math.round(exp.amount).toLocaleString('en-PH')}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Delete expense"
+                        onClick={() =>
+                          setExpenses((prev) =>
+                            prev.filter((item) => item.id !== exp.id)
+                          )
+                        }
+                        className="text-[#8A8F98] hover:text-[#B42318]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* SECTION 2: Transit Logistics & Safety Briefings */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* SECTION 2: Weather & Sea Outlook + Offline Island Map Saver */}
+      <div id="guide-weather" className="space-y-4 scroll-mt-24">
+        <section className="editorial-sheet overflow-hidden rounded-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 px-6 py-4">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
+                Weather &amp; Sea Outlook
+              </span>
+              <span className="text-black/20">·</span>
+              <span className="font-medium text-[#0D6E82]">
+                {weather.source === 'open-meteo-live'
+                  ? 'Live Open-Meteo'
+                  : 'Seasonal Forecast'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="hidden text-[11px] text-[#8A8F98] sm:inline">
+                {weather.updatedAt}
+              </span>
+              <button
+                type="button"
+                onClick={onRefreshWeather}
+                disabled={weatherLoading || !isOnline}
+                className="inline-flex items-center gap-1.5 rounded-md border border-black/12 bg-white px-2.5 py-1 text-[11px] font-medium text-[#111315] transition hover:bg-[#F7F6F2] disabled:opacity-45"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 text-[#0D6E82] ${
+                    weatherLoading ? 'animate-spin' : ''
+                  }`}
+                />
+                {weatherLoading ? 'Updating…' : 'Refresh'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 divide-y divide-black/8 md:grid-cols-3 md:divide-x md:divide-y-0">
+            {weather.days.map((d) => (
+              <div key={d.date} className="p-6">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-semibold text-[#0D6E82]">
+                      {d.dayLabel}
+                    </p>
+                    <p className="mt-0.5 text-sm font-medium text-[#111315]">
+                      {d.condition}
+                    </p>
+                  </div>
+                  <WeatherIcon icon={d.icon} className="h-5 w-5" />
+                </div>
+
+                <div className="mt-4 flex items-baseline gap-2.5">
+                  <span className="font-mono-num text-3xl font-semibold tracking-tight text-[#111315]">
+                    {d.tempMin}–{d.tempMax}°C
+                  </span>
+                  <span className="font-mono-num text-xs text-[#5C616A]">
+                    {d.rainChance}% rain
+                  </span>
+                </div>
+
+                <dl className="mt-4 space-y-1.5 border-t border-black/7 pt-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#8A8F98]">Waves</dt>
+                    <dd className="font-mono-num font-medium text-[#111315]">
+                      {d.waveHeightM}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#8A8F98]">Wind</dt>
+                    <dd className="font-mono-num font-medium text-[#111315]">
+                      {d.windKmh} km/h {d.windDir}
+                    </dd>
+                  </div>
+                  <p className="pt-1 text-[11px] font-medium text-[#0D6E82]">
+                    {d.seaState}
+                  </p>
+                </dl>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-black/8 bg-[#FAF9F6] px-6 py-3 text-xs leading-relaxed text-[#5C616A]">
+            {weather.note}
+          </div>
+        </section>
+
+        {/* Compact Offline Access & Map Saver Bar */}
+        <section className="editorial-sheet flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            {isOnline ? (
+              <Wifi className="mt-0.5 h-4 w-4 shrink-0 text-[#157F53]" />
+            ) : (
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
+            )}
+            <div>
+              <div className="flex flex-wrap items-center gap-x-2 text-xs">
+                <span className="font-semibold text-[#111315]">
+                  Offline Trip Access
+                </span>
+                <span
+                  className={`font-medium ${
+                    isOnline ? 'text-[#157F53]' : 'text-[#B45309]'
+                  }`}
+                >
+                  · {isOnline ? 'Online' : 'Running Offline'}
+                </span>
+                {offlineStatus.swReady && (
+                  <span className="font-mono-num text-[11px] text-[#5C616A]">
+                    · {offlineStatus.cachedAssets} app files cached
+                  </span>
+                )}
+                {offlineStatus.cachedTiles > 0 && (
+                  <span className="font-mono-num text-[11px] text-[#0D6E82]">
+                    · {offlineStatus.cachedTiles} map tiles saved
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-[#5C616A]">
+                All 37 spots, itineraries, budget, scooter rules, emergency
+                hotlines, and photos work without signal. Pre-save Bantayan map
+                tiles before boarding the ferry.
+              </p>
+              {tileDownload.active && (
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-black/8">
+                    <div
+                      className="h-full bg-[#0D6E82] transition-all"
+                      style={{
+                        width: `${Math.round(
+                          (tileDownload.done /
+                            Math.max(1, tileDownload.total)) *
+                            100
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="font-mono-num text-[10.5px] text-[#5C616A]">
+                    {tileDownload.done}/{tileDownload.total} tiles
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadOfflineMap}
+            disabled={
+              tileDownload.active || !isOnline || !offlineStatus.supported
+            }
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#111315] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#252A30] disabled:opacity-40"
+          >
+            {offlineStatus.cachedTiles >= 60 && !tileDownload.active ? (
+              <>
+                <HardDrive className="h-3.5 w-3.5 text-emerald-400" />
+                Refresh Offline Map
+              </>
+            ) : (
+              <>
+                <Download className="h-3.5 w-3.5" />
+                {tileDownload.active
+                  ? 'Saving Island Map…'
+                  : 'Save Bantayan Map Offline'}
+              </>
+            )}
+          </button>
+        </section>
+      </div>
+
+      {/* SECTION 3: Transit Logistics & Safety Briefings */}
+      <div
+        id="guide-advisories"
+        className="grid grid-cols-1 gap-6 scroll-mt-24 lg:grid-cols-2"
+      >
         <section className="editorial-sheet rounded-2xl p-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#B45309]">
             Holiday Logistics
@@ -685,501 +1301,9 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
         </section>
       </div>
 
-      {/* SECTION 3: Emergency Hotlines Directory */}
-      <EmergencyContacts />
-
-      {/* SECTION 4: Packing Checklist + Group Expense Ledger */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Packing Checklist (5 cols) */}
-        <section className="editorial-sheet rounded-2xl p-6 lg:col-span-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
-                Pre-Trip Checklist
-              </p>
-              <h3 className="font-editorial mt-0.5 text-3xl text-[#111315]">
-                Packing List
-              </h3>
-            </div>
-            <span className="font-mono-num text-xs font-semibold text-[#0D6E82]">
-              {checklistDone}/{allChecklist.length}
-            </span>
-          </div>
-
-          <div className="mt-3 h-1 overflow-hidden rounded-full bg-black/8">
-            <div
-              className="h-full bg-[#0D6E82] transition-all duration-300"
-              style={{
-                width: `${
-                  allChecklist.length
-                    ? (checklistDone / allChecklist.length) * 100
-                    : 0
-                }%`,
-              }}
-            />
-          </div>
-
-          <div className="mt-4 max-h-[430px] divide-y divide-black/7 overflow-y-auto pr-1 coastal-scroll">
-            {allChecklist.map((item) => {
-              const isChecked = Boolean(checkedMap[item.id]);
-              const isCustom = item.id.startsWith('custom-');
-              return (
-                <div
-                  key={item.id}
-                  onClick={() =>
-                    setCheckedMap((prev) => ({
-                      ...prev,
-                      [item.id]: !prev[item.id],
-                    }))
-                  }
-                  role="checkbox"
-                  aria-checked={isChecked}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setCheckedMap((prev) => ({
-                        ...prev,
-                        [item.id]: !prev[item.id],
-                      }));
-                    }
-                  }}
-                  className="flex cursor-pointer items-start gap-3 py-2.5"
-                >
-                  <span
-                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
-                      isChecked
-                        ? 'border-[#157F53] bg-[#157F53] text-white'
-                        : 'border-black/25 bg-white'
-                    }`}
-                  >
-                    {isChecked && <Check className="h-3 w-3 stroke-[3]" />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={`text-xs font-medium ${
-                        isChecked
-                          ? 'text-[#8A8F98] line-through'
-                          : 'text-[#111315]'
-                      }`}
-                    >
-                      {item.label}
-                    </p>
-                    {item.note && (
-                      <p className="mt-0.5 text-[11px] text-[#8A8F98]">
-                        {item.note}
-                      </p>
-                    )}
-                  </div>
-                  {isCustom && (
-                    <button
-                      type="button"
-                      aria-label="Remove custom item"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCustomItems((prev) =>
-                          prev.filter((c) => c.id !== item.id)
-                        );
-                      }}
-                      className="text-[#8A8F98] hover:text-[#B42318]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <form onSubmit={addCustomChecklistItem} className="mt-4 flex gap-2">
-            <input
-              type="text"
-              value={newItemLabel}
-              onChange={(e) => setNewItemLabel(e.target.value)}
-              placeholder="Add item (snorkel mask, cards…)"
-              className="flex-1 rounded-lg border border-black/12 bg-[#FAF9F6] px-3 py-2 text-xs text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#111315] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#252A30]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add
-            </button>
-          </form>
-        </section>
-
-        {/* Expense Splitter Ledger (7 cols) */}
-        <section className="editorial-sheet rounded-2xl p-6 lg:col-span-7">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/8 pb-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D6E82]">
-                {travelersCount}-Traveler Auto-Settler · Saved Locally
-              </p>
-              <h3 className="font-editorial mt-0.5 text-3xl text-[#111315]">
-                Group Expense Splitter
-              </h3>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 rounded-lg border border-black/12 bg-[#FAF9F6] px-1.5 py-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeTravelers(Math.max(1, travelersCount - 1))
-                  }
-                  disabled={travelersCount <= 1}
-                  aria-label="Decrease travelers in expense splitter"
-                  className="flex h-6 w-6 items-center justify-center rounded hover:bg-black/5 disabled:opacity-30"
-                >
-                  <Minus className="h-3 w-3" />
-                </button>
-                <span className="font-mono-num min-w-[44px] text-center text-xs font-semibold text-[#111315]">
-                  {travelersCount} pax
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangeTravelers(Math.min(30, travelersCount + 1))
-                  }
-                  disabled={travelersCount >= 30}
-                  aria-label="Increase travelers in expense splitter"
-                  className="flex h-6 w-6 items-center justify-center rounded hover:bg-black/5 disabled:opacity-30"
-                >
-                  <Plus className="h-3 w-3" />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setEditingNames((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 py-1.5 text-xs font-medium text-[#111315] hover:bg-[#F7F6F2]"
-              >
-                <Users className="h-3.5 w-3.5 text-[#0D6E82]" />
-                {editingNames ? 'Done' : 'Edit Names'}
-              </button>
-            </div>
-          </div>
-
-          {/* Clean 3-Metric Tabular Strip */}
-          <dl className="grid grid-cols-3 divide-x divide-black/8 border-b border-black/8 py-3.5">
-            <div className="pr-3">
-              <dt className="text-[11px] text-[#8A8F98]">Total Tracked</dt>
-              <dd className="font-mono-num mt-0.5 text-lg font-semibold text-[#111315]">
-                ₱{Math.round(totalSpent).toLocaleString('en-PH')}
-              </dd>
-            </div>
-            <div className="px-3">
-              <dt className="text-[11px] text-[#8A8F98]">Avg / Person</dt>
-              <dd className="font-mono-num mt-0.5 text-lg font-semibold text-[#0D6E82]">
-                ₱
-                {Math.round(
-                  totalSpent / Math.max(1, travelersCount)
-                ).toLocaleString('en-PH')}
-              </dd>
-            </div>
-            <div className="pl-3">
-              <dt className="text-[11px] text-[#8A8F98]">Transfers</dt>
-              <dd className="font-mono-num mt-0.5 text-lg font-semibold text-[#111315]">
-                {settlements.length}
-              </dd>
-            </div>
-          </dl>
-
-          {/* Editable Traveler Names */}
-          {editingNames && (
-            <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-black/8 bg-[#FAF9F6] p-3 sm:grid-cols-3">
-              {travelers.map((name, idx) => (
-                <input
-                  key={idx}
-                  type="text"
-                  value={storedNames[idx] ?? name}
-                  placeholder={`Traveler ${idx + 1}`}
-                  onChange={(e) => handleRenameTraveler(idx, e.target.value)}
-                  onBlur={(e) => {
-                    if (!e.target.value.trim()) {
-                      handleRenameTraveler(idx, `Traveler ${idx + 1}`);
-                    }
-                  }}
-                  className="rounded-lg border border-black/12 bg-white px-2.5 py-1.5 text-xs font-medium text-[#111315] focus:border-[#0D6E82] focus:outline-none"
-                  aria-label={`Traveler ${idx + 1} name`}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Quick-fill shortcuts */}
-          <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-[#8A8F98]">Quick fill:</span>
-            {[
-              {
-                label: 'Virgin Island Boat (₱1,800)',
-                amount: 1800,
-                cat: 'Boat & Tours' as const,
-              },
-              {
-                label: 'Day 2 Trikes (₱1,400)',
-                amount: 1400,
-                cat: 'Transport' as const,
-              },
-              {
-                label: 'MJ Square Dinner (₱2,400)',
-                amount: 2400,
-                cat: 'Food & Drinks' as const,
-              },
-            ].map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() =>
-                  loadSampleExpense(
-                    preset.label.split(' (')[0],
-                    preset.amount,
-                    preset.cat
-                  )
-                }
-                className="rounded-md bg-[#F4F3EE] px-2 py-1 font-medium text-[#3E434B] transition hover:bg-[#E8E5DC] hover:text-[#111315]"
-              >
-                + {preset.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Add Expense Form */}
-          <form
-            onSubmit={addExpense}
-            className="mt-3 space-y-3 rounded-xl border border-black/8 bg-[#FAF9F6] p-3.5"
-          >
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-              <input
-                type="text"
-                value={expDesc}
-                onChange={(e) => setExpDesc(e.target.value)}
-                placeholder="Description (e.g., Virgin Island boat)"
-                className="rounded-lg border border-black/12 bg-white px-3 py-2 text-xs text-[#111315] focus:border-[#0D6E82] focus:outline-none sm:col-span-5"
-                required
-              />
-              <input
-                type="number"
-                min="1"
-                step="any"
-                value={expAmount}
-                onChange={(e) => setExpAmount(e.target.value)}
-                placeholder="Amount (₱)"
-                className="font-mono-num rounded-lg border border-black/12 bg-white px-3 py-2 text-xs font-semibold text-[#111315] focus:border-[#0D6E82] focus:outline-none sm:col-span-3"
-                required
-              />
-              <select
-                value={expPaidBy}
-                onChange={(e) => setExpPaidBy(e.target.value)}
-                aria-label="Paid by"
-                className="rounded-lg border border-black/12 bg-white px-2.5 py-2 text-xs font-medium text-[#111315] focus:border-[#0D6E82] focus:outline-none sm:col-span-4"
-              >
-                {travelers.map((t) => (
-                  <option key={t} value={t}>
-                    Paid by: {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="mr-1 text-[11px] text-[#5C616A]">
-                  Split ({expSplitAmong.length}/{travelersCount}):
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setExpSplitAmong(travelers)}
-                  className="rounded bg-black/8 px-1.5 py-0.5 text-[10px] font-semibold text-[#111315] hover:bg-black/12"
-                >
-                  All
-                </button>
-                {travelers.map((person) => {
-                  const included = expSplitAmong.includes(person);
-                  return (
-                    <button
-                      key={person}
-                      type="button"
-                      onClick={() =>
-                        setExpSplitAmong((prev) =>
-                          prev.includes(person)
-                            ? prev.filter((p) => p !== person)
-                            : [...prev, person]
-                        )
-                      }
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
-                        included
-                          ? 'bg-[#111315] text-white'
-                          : 'bg-white text-[#8A8F98] ring-1 ring-black/10'
-                      }`}
-                    >
-                      {person}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1 rounded-lg bg-[#0D6E82] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0A5A6B]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </button>
-            </div>
-          </form>
-
-          {/* Settlements & Balances */}
-          <div className="mt-5 grid grid-cols-1 gap-6 border-t border-black/8 pt-4 sm:grid-cols-2">
-            <div>
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
-                  Who Owes Whom
-                </p>
-                {expenses.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={copySettlements}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0D6E82] hover:underline"
-                  >
-                    <Copy className="h-3 w-3" />
-                    {copiedSummary ? 'Copied' : 'Copy'}
-                  </button>
-                )}
-              </div>
-
-              {settlements.length === 0 ? (
-                <p className="mt-2 text-xs text-[#8A8F98]">
-                  {expenses.length === 0
-                    ? 'Add shared trip expenses above to compute settlements.'
-                    : `All ${travelersCount} ${
-                        travelersCount === 1 ? 'traveler is' : 'travelers are'
-                      } settled up.`}
-                </p>
-              ) : (
-                <ul className="mt-2 divide-y divide-black/7">
-                  {settlements.map((s, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-center justify-between py-2 text-xs"
-                    >
-                      <span className="flex items-center gap-1.5 text-[#3E434B]">
-                        <strong className="font-semibold text-[#111315]">
-                          {s.from}
-                        </strong>
-                        <ArrowRight className="h-3 w-3 text-[#8A8F98]" />
-                        <strong className="font-semibold text-[#0D6E82]">
-                          {s.to}
-                        </strong>
-                      </span>
-                      <span className="font-mono-num font-semibold text-[#111315]">
-                        ₱{s.amount.toLocaleString('en-PH')}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
-                  Net Balances ({travelersCount})
-                </p>
-                <span className="text-[10px] text-[#8A8F98]">
-                  + receives / − owes
-                </span>
-              </div>
-              <div className="mt-2 grid max-h-40 grid-cols-2 gap-x-4 divide-y divide-black/6 overflow-y-auto pr-0.5 coastal-scroll">
-                {travelers.map((t) => {
-                  const bal = Math.round(balances[t] || 0);
-                  return (
-                    <div
-                      key={t}
-                      className="flex items-center justify-between py-1.5 text-xs"
-                    >
-                      <span className="truncate text-[#3E434B]">{t}</span>
-                      <span
-                        className={`font-mono-num font-semibold ${
-                          bal > 0
-                            ? 'text-[#157F53]'
-                            : bal < 0
-                            ? 'text-[#B42318]'
-                            : 'text-[#8A8F98]'
-                        }`}
-                      >
-                        {bal > 0
-                          ? `+₱${bal}`
-                          : bal < 0
-                          ? `-₱${Math.abs(bal)}`
-                          : '₱0'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Recorded Expenses Ledger */}
-          {expenses.length > 0 && (
-            <div className="mt-5 border-t border-black/8 pt-4">
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="font-semibold uppercase tracking-[0.06em] text-[#5C616A]">
-                  Recorded Expenses ({expenses.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setExpenses([])}
-                  className="text-[11px] font-medium text-[#B42318] hover:underline"
-                >
-                  Clear all
-                </button>
-              </div>
-              <div className="max-h-52 divide-y divide-black/7 overflow-y-auto pr-1 coastal-scroll">
-                {expenses.map((exp) => (
-                  <div
-                    key={exp.id}
-                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-[#111315]">
-                        {exp.description}
-                      </p>
-                      <p className="text-[11px] text-[#8A8F98]">
-                        Paid by{' '}
-                        <span className="text-[#3E434B]">{exp.paidBy}</span> ·
-                        split {exp.splitAmong.length} ways (₱
-                        {Math.round(
-                          exp.amount / Math.max(1, exp.splitAmong.length)
-                        ).toLocaleString('en-PH')}
-                        /pax)
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <span className="font-mono-num font-semibold text-[#111315]">
-                        ₱{Math.round(exp.amount).toLocaleString('en-PH')}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Delete expense"
-                        onClick={() =>
-                          setExpenses((prev) =>
-                            prev.filter((item) => item.id !== exp.id)
-                          )
-                        }
-                        className="text-[#8A8F98] hover:text-[#B42318]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
+      {/* SECTION 4: Emergency Hotlines Directory (Also instant-access via Top HUD SOS button) */}
+      <div id="guide-emergency" className="scroll-mt-24">
+        <EmergencyContacts />
       </div>
     </div>
   );
