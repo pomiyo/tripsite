@@ -33,6 +33,7 @@ interface LocalGuideToolsProps {
   weather: WeatherState;
   weatherLoading: boolean;
   onRefreshWeather: () => void;
+  travelersCount: number;
 }
 
 const CHECKLIST_STORAGE_KEY = 'bantayan2027_checklist_checked';
@@ -55,7 +56,7 @@ function WeatherIcon({
     case 'cloud-rain':
       return <CloudRain className={`${className} text-blue-600`} />;
     default:
-      return <CloudSun className={`${className} text-teal-600`} />;
+      return <CloudSun className={`${className} text-sky-600`} />;
   }
 }
 
@@ -128,6 +129,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   weather,
   weatherLoading,
   onRefreshWeather,
+  travelersCount,
 }) => {
   // 1. Packing checklist state
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>(() => {
@@ -146,19 +148,28 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   });
   const [newItemLabel, setNewItemLabel] = useState('');
 
-  // 2. Expense splitter state
-  const [travelers, setTravelers] = useState<string[]>(() => {
+  // 2. Expense splitter state (dynamically synced to custom travelersCount)
+  const [storedNames, setStoredNames] = useState<string[]>(() => {
     try {
       const saved = JSON.parse(
         localStorage.getItem(TRAVELERS_STORAGE_KEY) || 'null'
       );
-      return Array.isArray(saved) && saved.length === 6
+      return Array.isArray(saved) && saved.length > 0
         ? saved
         : DEFAULT_TRAVELERS;
     } catch {
       return DEFAULT_TRAVELERS;
     }
   });
+
+  const travelers = useMemo(() => {
+    const list: string[] = [];
+    for (let i = 0; i < travelersCount; i++) {
+      list.push(storedNames[i] || `Traveler ${i + 1}`);
+    }
+    return list;
+  }, [storedNames, travelersCount]);
+
   const [editingNames, setEditingNames] = useState(false);
 
   const [expenses, setExpenses] = useState<SharedExpense[]>(() => {
@@ -174,11 +185,17 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
   const [expDesc, setExpDesc] = useState('');
   const [expAmount, setExpAmount] = useState('');
-  const [expPaidBy, setExpPaidBy] = useState<string>(travelers[0]);
+  const [expPaidBy, setExpPaidBy] = useState<string>(travelers[0] || 'Traveler 1');
   const [expCategory, setExpCategory] =
     useState<SharedExpense['category']>('Food & Drinks');
   const [expSplitAmong, setExpSplitAmong] = useState<string[]>(travelers);
   const [copiedSummary, setCopiedSummary] = useState(false);
+
+  // Keep split selection & paidBy aligned when custom travelersCount changes
+  useEffect(() => {
+    setExpSplitAmong(travelers);
+    setExpPaidBy((curr) => (travelers.includes(curr) ? curr : travelers[0] || 'Traveler 1'));
+  }, [travelers]);
 
   useEffect(() => {
     try {
@@ -194,9 +211,9 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem(TRAVELERS_STORAGE_KEY, JSON.stringify(travelers));
+      localStorage.setItem(TRAVELERS_STORAGE_KEY, JSON.stringify(storedNames));
     } catch {}
-  }, [travelers]);
+  }, [storedNames]);
 
   useEffect(() => {
     try {
@@ -226,8 +243,14 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   const handleRenameTraveler = (idx: number, nextName: string) => {
     const oldName = travelers[idx];
     const clean = nextName || `Traveler ${idx + 1}`;
-    const updated = travelers.map((t, i) => (i === idx ? clean : t));
-    setTravelers(updated);
+    setStoredNames((prev) => {
+      const copy = [...prev];
+      while (copy.length < travelersCount) {
+        copy.push(`Traveler ${copy.length + 1}`);
+      }
+      copy[idx] = clean;
+      return copy;
+    });
     setExpenses((prev) =>
       prev.map((exp) => ({
         ...exp,
@@ -297,11 +320,11 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   return (
     <div className="space-y-6">
       {/* SECTION 1: Weather & Sea Outlook */}
-      <section className="rounded-3xl border border-stone-200/90 bg-white p-5 shadow-xs sm:p-6">
+      <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-600/15">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-600/15">
                 <Waves className="h-3 w-3" />
                 {weather.source === 'open-meteo-live'
                   ? 'Live Open-Meteo Feed'
@@ -320,10 +343,10 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
             type="button"
             onClick={onRefreshWeather}
             disabled={weatherLoading}
-            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-stone-200 bg-[#faf7f2] px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-stone-100 disabled:opacity-60 sm:self-auto"
+            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 sm:self-auto"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 text-teal-700 ${
+              className={`h-3.5 w-3.5 text-sky-700 ${
                 weatherLoading ? 'animate-spin' : ''
               }`}
             />
@@ -339,11 +362,11 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           {weather.days.map((d) => (
             <div
               key={d.date}
-              className="rounded-2xl border border-stone-200/80 bg-gradient-to-b from-[#fbfaf7] to-white p-4"
+              className="rounded-2xl border border-slate-200/80 bg-gradient-to-b from-slate-50/90 to-white p-4"
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
+                  <p className="text-xs font-bold uppercase tracking-wide text-sky-700">
                     {d.dayLabel}
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-slate-900">
@@ -364,7 +387,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 </span>
               </div>
 
-              <div className="mt-3 space-y-1 border-t border-stone-100 pt-2.5 text-xs text-slate-600">
+              <div className="mt-3 space-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
                 <p className="flex items-center justify-between">
                   <span className="text-slate-400">Waves</span>
                   <span className="font-semibold text-slate-800">
@@ -377,7 +400,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                     {d.windKmh} km/h {d.windDir}
                   </span>
                 </p>
-                <p className="text-[11px] font-medium text-teal-800">
+                <p className="text-[11px] font-medium text-sky-800">
                   {d.seaState}
                 </p>
               </div>
@@ -405,7 +428,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           </div>
 
           <div className="mt-4 space-y-3 text-xs leading-relaxed text-slate-700">
-            <div className="rounded-2xl bg-[#faf7f2] p-3.5 ring-1 ring-stone-200/70">
+            <div className="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70">
               <p className="font-bold text-slate-900">
                 1. Ayala Malls Gatewalk Terminal (Mandaue)
               </p>
@@ -447,7 +470,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
         </section>
 
         {/* Safety & Local Notes + Emergency Links */}
-        <section className="flex flex-col justify-between gap-4 rounded-3xl border border-stone-200/90 bg-white p-5 shadow-xs sm:p-6">
+        <section className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
           <div>
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
@@ -464,7 +487,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
             </div>
 
             <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-slate-700">
-              <li className="flex gap-2.5 rounded-2xl bg-[#faf7f2] p-3 ring-1 ring-stone-200/70">
+              <li className="flex gap-2.5 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
                 <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                 <span>
                   <strong>Resort Scam Alert:</strong> Beware of fake Bantayan
@@ -473,7 +496,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                   only.
                 </span>
               </li>
-              <li className="flex gap-2.5 rounded-2xl bg-[#faf7f2] p-3 ring-1 ring-stone-200/70">
+              <li className="flex gap-2.5 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                 <span>
                   <strong>Post-Sept 2025 Earthquake Closures:</strong>{' '}
@@ -482,8 +505,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                   closed (outdoor Masses only—exterior & plaza are open).
                 </span>
               </li>
-              <li className="flex gap-2.5 rounded-2xl bg-[#faf7f2] p-3 ring-1 ring-stone-200/70">
-                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+              <li className="flex gap-2.5 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
+                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
                 <span>
                   <strong>Health & Cash:</strong> Pack{' '}
                   <strong>mosquito repellent</strong> (Nov 2026 dengue advisory)
@@ -495,9 +518,9 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           </div>
 
           {/* Emergency & Quick Links */}
-          <div className="rounded-2xl border border-teal-200/70 bg-teal-50/60 p-4">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-teal-900">
-              <LifeBuoy className="h-4 w-4 text-teal-700" />
+          <div className="rounded-2xl border border-sky-200/70 bg-sky-50/60 p-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-sky-900">
+              <LifeBuoy className="h-4 w-4 text-sky-700" />
               Emergency & Sea Advisory Links
             </div>
             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -505,22 +528,22 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 href="https://www.pagasa.dost.gov.ph/marine#gale-warning"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-teal-900 shadow-xs ring-1 ring-teal-200 transition hover:bg-teal-100/60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-sky-900 shadow-xs ring-1 ring-sky-200 transition hover:bg-sky-100/60"
               >
                 PAGASA Gale Warnings
-                <ExternalLink className="h-3.5 w-3.5 text-teal-700" />
+                <ExternalLink className="h-3.5 w-3.5 text-sky-700" />
               </a>
               <a
                 href="https://www.pagasa.dost.gov.ph/weather"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-teal-900 shadow-xs ring-1 ring-teal-200 transition hover:bg-teal-100/60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-sky-900 shadow-xs ring-1 ring-sky-200 transition hover:bg-sky-100/60"
               >
                 PAGASA Weather Forecast
-                <ExternalLink className="h-3.5 w-3.5 text-teal-700" />
+                <ExternalLink className="h-3.5 w-3.5 text-sky-700" />
               </a>
             </div>
-            <p className="mt-2.5 text-[11px] leading-relaxed text-teal-950/80">
+            <p className="mt-2.5 text-[11px] leading-relaxed text-sky-950/80">
               <strong>Coast Guard & Santa Fe Tourism Reminder:</strong> Before
               heading to Hagnaya Port (Jan 1) or boarding Virgin Island boats
               (Jan 2), check Philippine Coast Guard (PCG) Central Visayas &
@@ -534,25 +557,25 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
       {/* SECTION 3: Interactive Group Tools (Packing Checklist + Expense Splitter) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* TOOL 1: Packing & Pre-Trip Checklist */}
-        <section className="rounded-3xl border border-stone-200/90 bg-white p-5 shadow-xs sm:p-6 lg:col-span-5">
+        <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6 lg:col-span-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
                 Saved in Browser
               </p>
               <h3 className="font-display text-xl font-semibold text-slate-900">
                 Packing & Pre-Trip Checklist
               </h3>
             </div>
-            <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800">
+            <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-800">
               {checklistDone} / {allChecklist.length}
             </span>
           </div>
 
           {/* Progress bar */}
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-[#0d6e7a] transition-all duration-300"
+              className="h-full rounded-full bg-sky-600 transition-all duration-300"
               style={{
                 width: `${
                   allChecklist.length
@@ -591,7 +614,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                   className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition ${
                     isChecked
                       ? 'border-emerald-200 bg-emerald-50/50'
-                      : 'border-stone-200/80 bg-[#fcfaf7] hover:border-teal-300'
+                      : 'border-slate-200/80 bg-slate-50/80 hover:border-sky-300'
                   }`}
                 >
                   <span
@@ -646,11 +669,11 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               value={newItemLabel}
               onChange={(e) => setNewItemLabel(e.target.value)}
               placeholder="Add item (e.g., snorkel mask, card game)..."
-              className="flex-1 rounded-xl border border-stone-200 bg-[#faf7f2] px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-sky-600 focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 rounded-xl bg-[#0d6e7a] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0a5761]"
+              className="inline-flex items-center gap-1 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sky-700"
             >
               <Plus className="h-3.5 w-3.5" />
               Add
@@ -659,11 +682,11 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
         </section>
 
         {/* TOOL 2: Quick Group Expense Splitter (6 Travelers) */}
-        <section className="rounded-3xl border border-stone-200/90 bg-white p-5 shadow-xs sm:p-6 lg:col-span-7">
+        <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
-                6-Traveler Auto-Settler • LocalStorage
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
+                {travelersCount}-Traveler Auto-Settler • LocalStorage
               </p>
               <h3 className="font-display text-xl font-semibold text-slate-900">
                 Quick Group Expense Splitter
@@ -672,23 +695,23 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
             <button
               type="button"
               onClick={() => setEditingNames((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-[#faf7f2] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-stone-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
             >
-              <Users className="h-3.5 w-3.5 text-teal-700" />
-              {editingNames ? 'Done Naming' : 'Edit 6 Names'}
+              <Users className="h-3.5 w-3.5 text-sky-600" />
+              {editingNames ? 'Done Naming' : `Edit ${travelersCount} Names`}
             </button>
           </div>
 
           {/* Editable Traveler Names */}
           {editingNames && (
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-teal-200/70 bg-teal-50/50 p-3 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-sky-200/70 bg-sky-50/50 p-3 sm:grid-cols-3">
               {travelers.map((name, idx) => (
                 <input
                   key={idx}
                   type="text"
                   value={name}
                   onChange={(e) => handleRenameTraveler(idx, e.target.value)}
-                  className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-teal-600 focus:outline-none"
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-sky-600 focus:outline-none"
                   aria-label={`Traveler ${idx + 1} name`}
                 />
               ))}
@@ -727,7 +750,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                     preset.cat
                   )
                 }
-                className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-teal-50 hover:text-teal-800"
+                className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-sky-50 hover:text-sky-800"
               >
                 + {preset.label}
               </button>
@@ -737,7 +760,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           {/* Add Expense Form */}
           <form
             onSubmit={addExpense}
-            className="mt-3 space-y-3 rounded-2xl border border-stone-200/80 bg-[#faf7f2] p-3.5"
+            className="mt-3 space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50 p-3.5"
           >
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
               <input
@@ -745,7 +768,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 value={expDesc}
                 onChange={(e) => setExpDesc(e.target.value)}
                 placeholder="Expense (e.g., Virgin Island boat, seafood dinner)"
-                className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-teal-600 focus:outline-none sm:col-span-5"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-sky-600 focus:outline-none sm:col-span-5"
                 required
               />
               <input
@@ -755,14 +778,14 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 value={expAmount}
                 onChange={(e) => setExpAmount(e.target.value)}
                 placeholder="Amount (₱)"
-                className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-teal-600 focus:outline-none sm:col-span-3"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-sky-600 focus:outline-none sm:col-span-3"
                 required
               />
               <select
                 value={expPaidBy}
                 onChange={(e) => setExpPaidBy(e.target.value)}
                 aria-label="Paid by"
-                className="rounded-xl border border-stone-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-teal-600 focus:outline-none sm:col-span-4"
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-sky-600 focus:outline-none sm:col-span-4"
               >
                 {travelers.map((t) => (
                   <option key={t} value={t}>
@@ -792,8 +815,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                       }
                       className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                         included
-                          ? 'bg-teal-700 text-white'
-                          : 'bg-white text-slate-400 ring-1 ring-stone-200'
+                          ? 'bg-sky-700 text-white'
+                          : 'bg-white text-slate-400 ring-1 ring-slate-200'
                       }`}
                     >
                       {person}
@@ -804,7 +827,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0d6e7a] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0a5761]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-sky-700"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Expense
@@ -814,16 +837,16 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
           {/* Summary & Who Owes Whom */}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-teal-200/70 bg-teal-50/55 p-3.5">
+            <div className="rounded-2xl border border-sky-200/70 bg-sky-50/55 p-3.5">
               <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-teal-800">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-sky-800">
                   Who Owes Whom
                 </p>
                 {expenses.length > 0 && (
                   <button
                     type="button"
                     onClick={copySettlements}
-                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-100/50"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100/50"
                   >
                     <Copy className="h-3 w-3" />
                     {copiedSummary ? 'Copied!' : 'Copy'}
@@ -842,12 +865,12 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                   {settlements.map((s, idx) => (
                     <li
                       key={idx}
-                      className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs shadow-2xs ring-1 ring-teal-100"
+                      className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs shadow-2xs ring-1 ring-sky-100"
                     >
                       <span className="flex items-center gap-1.5 font-medium text-slate-700">
                         <strong className="text-slate-900">{s.from}</strong>
-                        <ArrowRight className="h-3 w-3 text-teal-600" />
-                        <strong className="text-teal-800">{s.to}</strong>
+                        <ArrowRight className="h-3 w-3 text-sky-600" />
+                        <strong className="text-sky-800">{s.to}</strong>
                       </span>
                       <span className="font-bold text-slate-900">
                         ₱{s.amount.toLocaleString('en-PH')}
@@ -858,7 +881,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               )}
             </div>
 
-            <div className="rounded-2xl border border-stone-200/80 bg-[#fcfaf7] p-3.5">
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   Total Tracked Spend
@@ -873,7 +896,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                   return (
                     <div
                       key={t}
-                      className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px] ring-1 ring-stone-200/70"
+                      className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px] ring-1 ring-slate-200/70"
                     >
                       <span className="truncate font-medium text-slate-700">
                         {t}
@@ -915,7 +938,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 {expenses.map((exp) => (
                   <div
                     key={exp.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-stone-200/70 bg-white px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-slate-800">
@@ -954,8 +977,8 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           )}
 
           {expenses.length === 0 && (
-            <div className="mt-4 flex items-center gap-2 rounded-xl bg-stone-50 px-3.5 py-2.5 text-xs text-slate-500">
-              <CheckSquare className="h-4 w-4 text-teal-700" />
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
+              <CheckSquare className="h-4 w-4 text-sky-700" />
               Expenses and custom names save automatically on this device.
             </div>
           )}

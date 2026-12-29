@@ -32,6 +32,7 @@ interface ItineraryViewProps {
   isViewingShared: boolean;
   onSaveSharedToDevice: () => void;
   onDismissShared: () => void;
+  travelers: number;
 }
 
 const STORAGE_KEY = 'bantayan2027_visited_stops';
@@ -51,6 +52,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   isViewingShared,
   onSaveSharedToDevice,
   onDismissShared,
+  travelers,
 }) => {
   const [activeDayNum, setActiveDayNum] = useState<1 | 2 | 3>(1);
   const [selectedStopId, setSelectedStopId] = useState<string>(
@@ -135,14 +137,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Mode Switcher: Recommended Plan vs. Custom Itinerary */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white/95 p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 sm:inline-flex">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white/95 p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-flex">
           <button
             type="button"
             onClick={() => onChangeMode('recommended')}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
               mode === 'recommended'
-                ? 'bg-[#0d6e7a] text-white shadow-xs'
+                ? 'bg-sky-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -154,7 +156,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             onClick={() => onChangeMode('custom')}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
               mode === 'custom'
-                ? 'bg-[#0d6e7a] text-white shadow-xs'
+                ? 'bg-sky-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -165,7 +167,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                   mode === 'custom'
                     ? 'bg-white/20 text-white'
-                    : 'bg-teal-100 text-teal-800'
+                    : 'bg-sky-100 text-sky-800'
                 }`}
               >
                 {customStopCount}
@@ -188,11 +190,12 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           isViewingShared={isViewingShared}
           onSaveSharedToDevice={onSaveSharedToDevice}
           onDismissShared={onDismissShared}
+          travelers={travelers}
         />
       ) : (
         <>
           {/* Day Sub-tabs & Progress Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white/95 p-3.5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
           {ITINERARY_DAYS.map((dayPlan) => {
             const active = dayPlan.day === activeDayNum;
@@ -204,8 +207,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 onClick={() => handleChangeDay(dayPlan.day)}
                 className={`flex flex-col items-start rounded-xl px-3.5 py-2 text-left transition sm:min-w-[160px] ${
                   active
-                    ? 'bg-[#0d6e7a] text-white shadow-sm'
-                    : 'bg-stone-100/90 text-slate-700 hover:bg-stone-200/70'
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/70'
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-2">
@@ -222,7 +225,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 </div>
                 <span
                   className={`mt-0.5 line-clamp-1 text-[11px] ${
-                    active ? 'text-teal-100' : 'text-slate-500'
+                    active ? 'text-sky-100' : 'text-slate-500'
                   }`}
                 >
                   {dayPlan.subtitle}
@@ -233,21 +236,21 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 rounded-xl bg-teal-50/80 px-3 py-1.5 text-xs font-medium text-teal-900 ring-1 ring-teal-200/60">
-            <CheckCircle2 className="h-4 w-4 text-teal-700" />
+          <div className="flex items-center gap-2 rounded-xl bg-sky-50/80 px-3 py-1.5 text-xs font-medium text-sky-900 ring-1 ring-sky-200/60">
+            <CheckCircle2 className="h-4 w-4 text-sky-700" />
             <span>
               <strong>{visitedCount}</strong> / {totalStops} stops visited
             </span>
           </div>
 
           {/* Mobile List / Map Toggle */}
-          <div className="flex rounded-xl bg-stone-100 p-1 lg:hidden">
+          <div className="flex rounded-xl bg-slate-100 p-1 lg:hidden">
             <button
               type="button"
               onClick={() => setMobileView('list')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 mobileView === 'list'
-                  ? 'bg-white text-teal-900 shadow-xs'
+                  ? 'bg-white text-sky-900 shadow-xs'
                   : 'text-slate-600'
               }`}
             >
@@ -259,7 +262,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               onClick={() => setMobileView('map')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 mobileView === 'map'
-                  ? 'bg-white text-teal-900 shadow-xs'
+                  ? 'bg-white text-sky-900 shadow-xs'
                   : 'text-slate-600'
               }`}
             >
@@ -280,7 +283,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         >
           {/* Day Heading */}
           <div className="px-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-700">
               {currentDay.dateLabel}
             </p>
             <h2 className="font-display text-2xl font-semibold text-slate-900">
@@ -339,8 +342,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <div key={stop.id} className="space-y-2">
                   {/* Leg-by-leg distance/duration connector badge */}
                   {stop.legFromPrev && (
-                    <div className="ml-5 flex items-center gap-2 border-l-2 border-dashed border-teal-300/80 py-0.5 pl-4">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200/70">
+                    <div className="ml-5 flex items-center gap-2 border-l-2 border-dashed border-sky-300/80 py-0.5 pl-4">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200/70">
                         <LegIcon className="h-3 w-3" />
                         {stop.legFromPrev.distanceText} •{' '}
                         {stop.legFromPrev.durationText}
@@ -370,26 +373,26 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     }}
                     className={`cursor-pointer rounded-2xl border p-4 transition-all ${
                       isSelected
-                        ? 'border-[#0d6e7a] bg-white shadow-md ring-2 ring-teal-600/15'
-                        : 'border-stone-200/85 bg-white/90 hover:border-teal-300 hover:bg-white'
+                        ? 'border-sky-500 bg-white shadow-md ring-2 ring-sky-600/15'
+                        : 'border-slate-200/85 bg-white/90 hover:border-sky-300 hover:bg-white'
                     } ${isDone ? 'opacity-90' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
                         <span
                           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs ${
-                            isDone ? 'bg-emerald-600' : 'bg-[#0d6e7a]'
+                            isDone ? 'bg-emerald-600' : 'bg-sky-600'
                           }`}
                         >
                           {isDone ? <Check className="h-4 w-4" /> : stop.order}
                         </span>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700">
                               <Clock className="h-3 w-3" />
                               {stop.timeRange}
                             </span>
-                            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                               {place.feeShort}
                             </span>
                           </div>
@@ -415,7 +418,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                         className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                           isDone
                             ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                            : 'border-stone-200 bg-[#faf7f2] text-slate-600 hover:border-teal-300 hover:text-teal-800'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-300 hover:text-sky-800'
                         }`}
                       >
                         <span
@@ -474,7 +477,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             mobileView === 'map' ? 'block' : 'hidden lg:block'
           }`}
         >
-          <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
             <div
               className={`relative w-full ${
                 mobileView === 'map' ? 'h-[66vh] lg:h-[340px]' : 'h-[340px]'
@@ -498,7 +501,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
               {/* Floating Day Route Summary */}
               <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[78%] rounded-xl border border-white/80 bg-white/95 px-3 py-2 shadow-md backdrop-blur-sm">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-700">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-700">
                   {currentDay.shortLabel} Route • {currentDay.stops.length} Stops
                 </p>
                 <p className="truncate text-xs font-bold text-slate-900">
@@ -511,23 +514,23 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 onClick={() =>
                   setFitTrigger(`day-${activeDayNum}-${Date.now()}`)
                 }
-                className="absolute bottom-3 right-3 z-[400] inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-md ring-1 ring-stone-200 transition hover:bg-white"
+                className="absolute bottom-3 right-3 z-[400] inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-md ring-1 ring-slate-200 transition hover:bg-white"
               >
-                <RotateCcw className="h-3.5 w-3.5 text-teal-700" />
+                <RotateCcw className="h-3.5 w-3.5 text-sky-700" />
                 Fit Day {activeDayNum}
               </button>
 
               <button
                 type="button"
                 onClick={() => setMobileSheetOpen(true)}
-                className="absolute bottom-3 left-3 z-[400] flex items-center gap-2 rounded-xl bg-[#0d6e7a] px-3.5 py-2 text-xs font-semibold text-white shadow-lg lg:hidden"
+                className="absolute bottom-3 left-3 z-[400] flex items-center gap-2 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg lg:hidden"
               >
                 Stop #{activeStop.order}: {activeStop.title}
               </button>
             </div>
 
             {/* Desktop Detail Panel */}
-            <div className="hidden max-h-[430px] overflow-y-auto border-t border-stone-200/80 p-5 lg:block coastal-scroll">
+            <div className="hidden max-h-[430px] overflow-y-auto border-t border-slate-200/80 p-5 lg:block coastal-scroll">
               <PlaceDetailCard
                 place={activePlace}
                 extraHeaderBadge={
@@ -551,7 +554,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             className="max-h-[86vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl coastal-scroll"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-stone-300" />
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-300" />
             <PlaceDetailCard
               place={activePlace}
               extraHeaderBadge={

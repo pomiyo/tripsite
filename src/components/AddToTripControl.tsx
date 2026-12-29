@@ -37,8 +37,8 @@ export const AddToTripControl: React.FC<AddToTripControlProps> = ({
             compact ? 'px-2 py-1 text-[10px]' : 'px-3.5 py-2 text-xs'
           } ${
             isAdded
-              ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300/80 hover:bg-emerald-100/80'
-              : 'bg-amber-50 text-amber-900 ring-1 ring-amber-300/80 hover:bg-amber-100/80'
+              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300/80 hover:bg-emerald-100/80'
+              : 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100/80'
           }`}
         >
           {isAdded ? (
@@ -62,7 +62,7 @@ export const AddToTripControl: React.FC<AddToTripControlProps> = ({
 
         {/* Inline day picker pills when open */}
         {open && (
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-xs">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
             {DAYS.map((d) => {
               const active = assignedDays.includes(d.day);
               return (
@@ -77,8 +77,8 @@ export const AddToTripControl: React.FC<AddToTripControlProps> = ({
                   }
                   className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold transition ${
                     active
-                      ? 'bg-[#0d6e7a] text-white'
-                      : 'bg-[#faf7f2] text-slate-700 hover:bg-teal-50 hover:text-teal-900'
+                      ? 'bg-sky-600 text-white'
+                      : 'bg-slate-50 text-slate-700 hover:bg-sky-50 hover:text-sky-900'
                   }`}
                 >
                   {active && <Check className="h-2.5 w-2.5 stroke-[3]" />}

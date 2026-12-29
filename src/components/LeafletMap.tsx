@@ -28,13 +28,13 @@ interface LeafletMapProps {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Beaches: '#0d6e7a',
-  'Food & Eats': '#c2410c',
-  Cafes: '#92400e',
-  'Bars & Nightlife': '#6d28d9',
-  Resorts: '#0284c7',
-  'Nature & Culture': '#15803d',
-  Markets: '#b45309',
+  Beaches: '#0284c7',
+  'Food & Eats': '#e11d48',
+  Cafes: '#4f46e5',
+  'Bars & Nightlife': '#7c3aed',
+  Resorts: '#0891b2',
+  'Nature & Culture': '#059669',
+  Markets: '#0f766e',
 };
 
 function createPinIcon(opts: {
@@ -46,7 +46,7 @@ function createPinIcon(opts: {
 }) {
   const { color, label, isActive, isOrigin, visited } = opts;
   const size = isActive ? 38 : 30;
-  const bg = visited ? '#0f766e' : isOrigin && !isActive ? '#b45309' : color;
+  const bg = visited ? '#0f766e' : isOrigin && !isActive ? '#4f46e5' : color;
   const ring = isActive
     ? `<span class="pin-pulse" style="position:absolute;inset:-4px;border-radius:9999px;background:${bg};"></span>`
     : '';
@@ -150,7 +150,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     routes.forEach((route) => {
       if (route.points.length < 2) return;
       const line = L.polyline(route.points, {
-        color: route.color ?? '#0d6e7a',
+        color: route.color ?? '#0284c7',
         weight: route.dashed ? 3.5 : 4,
         opacity: 0.85,
         dashArray: route.dashed ? '8, 8' : undefined,
@@ -191,7 +191,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       const { place, badgeText, visited, subtitle } = item;
       const isActive = place.id === activePlaceId;
       const isOrigin = place.id === originPlaceId;
-      const color = CATEGORY_COLORS[place.category] ?? '#0d6e7a';
+      const color = CATEGORY_COLORS[place.category] ?? '#0284c7';
       const label = badgeText ?? (isOrigin ? '★' : String(idx + 1));
 
       const marker = L.marker([place.lat, place.lng], {
@@ -209,7 +209,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         `<div style="font-weight:600;font-size:12px;">${place.name}</div>${
           subtitle
             ? `<div style="font-size:11px;color:#475569;">${subtitle}${ratingText}</div>`
-            : `<div style="font-size:11px;color:#0d6e7a;">${place.feeShort}${ratingText}</div>`
+            : `<div style="font-size:11px;color:#0284c7;">${place.feeShort}${ratingText}</div>`
         }`,
         {
           direction: 'top',

@@ -13,17 +13,17 @@ export const DAY_META: Record<
   1: {
     dateLabel: 'Friday, January 1, 2027',
     shortLabel: 'Day 1 • Fri, Jan 1',
-    themeColor: '#0d6e7a',
+    themeColor: '#0284c7',
   },
   2: {
     dateLabel: 'Saturday, January 2, 2027',
     shortLabel: 'Day 2 • Sat, Jan 2',
-    themeColor: '#0e7490',
+    themeColor: '#0891b2',
   },
   3: {
     dateLabel: 'Sunday, January 3, 2027',
     shortLabel: 'Day 3 • Sun, Jan 3',
-    themeColor: '#b45309',
+    themeColor: '#4f46e5',
   },
 };
 
@@ -392,9 +392,12 @@ export function estimateCustomPlanFees(
 // Messenger / Group Chat Plain Text Summary Formatter
 // ---------------------------------------------------------------------------
 
-export function formatCustomPlanForChat(plan: CustomPlan): string {
+export function formatCustomPlanForChat(
+  plan: CustomPlan,
+  travelers = 6
+): string {
   const lines: string[] = [
-    'BANTAYAN ISLAND TRIP — CUSTOM ITINERARY (6 Pax)',
+    `BANTAYAN ISLAND TRIP — CUSTOM ITINERARY (${travelers} Pax)`,
     'Fri, Jan 1 – Sun, Jan 3, 2027 (Santa Fe & Bantayan Center)',
     '',
   ];
@@ -426,7 +429,7 @@ export function formatCustomPlanForChat(plan: CustomPlan): string {
     lines.push('');
   });
 
-  const fees = estimateCustomPlanFees(plan, 6);
+  const fees = estimateCustomPlanFees(plan, travelers);
   if (fees.items.length > 0) {
     const fmt = (n: number) => `₱${Math.round(n).toLocaleString('en-PH')}`;
     const perPaxStr =
@@ -437,7 +440,9 @@ export function formatCustomPlanForChat(plan: CustomPlan): string {
       Math.round(fees.groupMin) === Math.round(fees.groupMax)
         ? fmt(fees.groupMin)
         : `${fmt(fees.groupMin)}–${fmt(fees.groupMax)}`;
-    lines.push(`Est. Entrance & Activity Fees: ${perPaxStr}/pax (${groupStr} for 6)`);
+    lines.push(
+      `Est. Entrance & Activity Fees: ${perPaxStr}/pax (${groupStr} for ${travelers})`
+    );
   }
 
   return lines.join('\n').trim();

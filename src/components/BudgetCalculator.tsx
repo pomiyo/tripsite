@@ -40,8 +40,15 @@ function formatRange(min: number, max: number): string {
   return `${formatPeso(min)}–${formatPeso(max)}`;
 }
 
-export const BudgetCalculator: React.FC = () => {
-  const [travelers, setTravelers] = useState<number>(6);
+interface BudgetCalculatorProps {
+  travelers: number;
+  onChangeTravelers: (count: number) => void;
+}
+
+export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
+  travelers,
+  onChangeTravelers,
+}) => {
   const [tier, setTier] = useState<Tier>('budget');
   const [discountedPax, setDiscountedPax] = useState<number>(0);
   const [busOption, setBusOption] = useState<BusOption>('aircon');
@@ -56,8 +63,8 @@ export const BudgetCalculator: React.FC = () => {
   const regularPax = travelers - safeDiscounted;
 
   const updateTravelers = (next: number) => {
-    const clamped = Math.max(1, Math.min(16, next));
-    setTravelers(clamped);
+    const clamped = Math.max(1, Math.min(30, next));
+    onChangeTravelers(clamped);
     if (discountedPax > clamped) setDiscountedPax(clamped);
   };
 
@@ -310,10 +317,10 @@ export const BudgetCalculator: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Top Interactive Controls Card */}
-      <div className="rounded-3xl border border-stone-200/90 bg-white p-5 shadow-xs sm:p-6">
+      <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-700">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-700">
               <Calculator className="h-3.5 w-3.5" />
               3D2N Trip Estimator
             </div>
@@ -323,13 +330,13 @@ export const BudgetCalculator: React.FC = () => {
           </div>
 
           {/* Tier Toggle */}
-          <div className="inline-flex rounded-2xl bg-stone-100 p-1 self-start sm:self-auto">
+          <div className="inline-flex rounded-2xl bg-slate-100 p-1 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setTier('budget')}
               className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                 tier === 'budget'
-                  ? 'bg-[#0d6e7a] text-white shadow-xs'
+                  ? 'bg-sky-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -340,7 +347,7 @@ export const BudgetCalculator: React.FC = () => {
               onClick={() => setTier('midrange')}
               className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                 tier === 'midrange'
-                  ? 'bg-[#0d6e7a] text-white shadow-xs'
+                  ? 'bg-sky-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -352,36 +359,47 @@ export const BudgetCalculator: React.FC = () => {
         {/* Steppers & Options */}
         <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4">
           {/* Travelers Counter */}
-          <div className="rounded-2xl border border-stone-200 bg-[#faf7f2] p-3.5">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
               <span className="flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-teal-700" />
+                <Users className="h-4 w-4 text-sky-600" />
                 Travelers
               </span>
-              <span className="text-[11px] text-slate-400">Default: 6</span>
+              <span className="text-[11px] text-slate-400">1–30 pax</span>
             </div>
-            <div className="mt-2.5 flex items-center justify-between">
+            <div className="mt-2.5 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => updateTravelers(travelers - 1)}
                 disabled={travelers <= 1}
                 aria-label="Decrease travelers"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-40"
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="font-display text-2xl font-bold text-slate-900">
-                {travelers}{' '}
+              <div className="flex items-baseline gap-1">
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={travelers}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    if (!Number.isNaN(v)) updateTravelers(v);
+                  }}
+                  aria-label="Custom number of travelers"
+                  className="w-12 rounded-lg bg-white/80 py-0.5 text-center font-display text-2xl font-bold text-slate-900 ring-1 ring-slate-200/80 focus:ring-2 focus:ring-sky-500 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
                 <span className="font-sans text-xs font-medium text-slate-500">
                   pax
                 </span>
-              </span>
+              </div>
               <button
                 type="button"
                 onClick={() => updateTravelers(travelers + 1)}
-                disabled={travelers >= 16}
+                disabled={travelers >= 30}
                 aria-label="Increase travelers"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -389,7 +407,7 @@ export const BudgetCalculator: React.FC = () => {
           </div>
 
           {/* Discounted Passengers Counter */}
-          <div className="rounded-2xl border border-stone-200 bg-[#faf7f2] p-3.5">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
               <span className="flex items-center gap-1.5">
                 <BadgePercent className="h-4 w-4 text-amber-700" />
@@ -405,7 +423,7 @@ export const BudgetCalculator: React.FC = () => {
                 onClick={() => setDiscountedPax((d) => Math.max(0, d - 1))}
                 disabled={safeDiscounted <= 0}
                 aria-label="Decrease discounted passengers"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-40"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -422,7 +440,7 @@ export const BudgetCalculator: React.FC = () => {
                 }
                 disabled={safeDiscounted >= travelers}
                 aria-label="Increase discounted passengers"
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-stone-200 transition hover:bg-stone-50 disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -430,9 +448,9 @@ export const BudgetCalculator: React.FC = () => {
           </div>
 
           {/* Bus Choice */}
-          <div className="rounded-2xl border border-stone-200 bg-[#faf7f2] p-3.5">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-              <Bus className="h-4 w-4 text-teal-700" />
+              <Bus className="h-4 w-4 text-sky-700" />
               Ceres Bus Class
             </p>
             <div className="mt-2.5 grid grid-cols-2 gap-1.5">
@@ -441,7 +459,7 @@ export const BudgetCalculator: React.FC = () => {
                 onClick={() => setBusOption('aircon')}
                 className={`rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
                   busOption === 'aircon'
-                    ? 'bg-white text-teal-900 shadow-xs ring-2 ring-teal-600/30'
+                    ? 'bg-white text-sky-900 shadow-xs ring-2 ring-sky-600/30'
                     : 'text-slate-500 hover:bg-white/60'
                 }`}
               >
@@ -455,7 +473,7 @@ export const BudgetCalculator: React.FC = () => {
                 onClick={() => setBusOption('non-ac')}
                 className={`rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
                   busOption === 'non-ac'
-                    ? 'bg-white text-teal-900 shadow-xs ring-2 ring-teal-600/30'
+                    ? 'bg-white text-sky-900 shadow-xs ring-2 ring-sky-600/30'
                     : 'text-slate-500 hover:bg-white/60'
                 }`}
               >
@@ -468,9 +486,9 @@ export const BudgetCalculator: React.FC = () => {
           </div>
 
           {/* Ferry Choice */}
-          <div className="rounded-2xl border border-stone-200 bg-[#faf7f2] p-3.5">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-              <Ship className="h-4 w-4 text-teal-700" />
+              <Ship className="h-4 w-4 text-sky-700" />
               Hagnaya Ferry Line
             </p>
             <div className="mt-2.5 grid grid-cols-2 gap-1.5">
@@ -479,7 +497,7 @@ export const BudgetCalculator: React.FC = () => {
                 onClick={() => setFerryOption('supershuttle')}
                 className={`rounded-xl px-2 py-2 text-xs font-semibold transition ${
                   ferryOption === 'supershuttle'
-                    ? 'bg-white text-teal-900 shadow-xs ring-2 ring-teal-600/30'
+                    ? 'bg-white text-sky-900 shadow-xs ring-2 ring-sky-600/30'
                     : 'text-slate-500 hover:bg-white/60'
                 }`}
               >
@@ -493,7 +511,7 @@ export const BudgetCalculator: React.FC = () => {
                 onClick={() => setFerryOption('island')}
                 className={`rounded-xl px-2 py-2 text-xs font-semibold transition ${
                   ferryOption === 'island'
-                    ? 'bg-white text-teal-900 shadow-xs ring-2 ring-teal-600/30'
+                    ? 'bg-white text-sky-900 shadow-xs ring-2 ring-sky-600/30'
                     : 'text-slate-500 hover:bg-white/60'
                 }`}
               >
@@ -507,10 +525,10 @@ export const BudgetCalculator: React.FC = () => {
         </div>
 
         {/* Motorcycle / Scooter Rental Controls Bar */}
-        <div className="mt-3.5 rounded-2xl border border-teal-200/70 bg-teal-50/45 p-4">
+        <div className="mt-3.5 rounded-2xl border border-sky-200/70 bg-sky-50/45 p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0d6e7a] text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-600 text-white">
                 <Bike className="h-4 w-4" />
               </div>
               <div>
@@ -530,12 +548,12 @@ export const BudgetCalculator: React.FC = () => {
             </div>
 
             {scooterCount > 0 && (
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 ring-1 ring-teal-200/80">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 ring-1 ring-sky-200/80">
                 <input
                   type="checkbox"
                   checked={replaceTourTrikes}
                   onChange={(e) => setReplaceTourTrikes(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-[#0d6e7a]"
+                  className="h-3.5 w-3.5 rounded accent-sky-600"
                 />
                 Skip Day 2–3 tour trikes (riding scooters)
               </label>
@@ -544,7 +562,7 @@ export const BudgetCalculator: React.FC = () => {
 
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {/* Number of Bikes */}
-            <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200/80">
+            <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                 <span>Motorcycles</span>
                 <span>Default: 3 bikes</span>
@@ -555,7 +573,7 @@ export const BudgetCalculator: React.FC = () => {
                   onClick={() => setScooterCount((n) => Math.max(0, n - 1))}
                   disabled={scooterCount <= 0}
                   aria-label="Decrease motorcycles"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#faf7f2] text-slate-700 ring-1 ring-stone-200 hover:bg-stone-100 disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-40"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -570,7 +588,7 @@ export const BudgetCalculator: React.FC = () => {
                   onClick={() => setScooterCount((n) => Math.min(10, n + 1))}
                   disabled={scooterCount >= 10}
                   aria-label="Increase motorcycles"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#faf7f2] text-slate-700 ring-1 ring-stone-200 hover:bg-stone-100 disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -578,7 +596,7 @@ export const BudgetCalculator: React.FC = () => {
             </div>
 
             {/* Rental Days */}
-            <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200/80">
+            <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                 <span>Rental Days</span>
                 <span>Default: 2 days</span>
@@ -589,7 +607,7 @@ export const BudgetCalculator: React.FC = () => {
                   onClick={() => setScooterDays((d) => Math.max(1, d - 1))}
                   disabled={scooterDays <= 1}
                   aria-label="Decrease rental days"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#faf7f2] text-slate-700 ring-1 ring-stone-200 hover:bg-stone-100 disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-40"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -604,7 +622,7 @@ export const BudgetCalculator: React.FC = () => {
                   onClick={() => setScooterDays((d) => Math.min(5, d + 1))}
                   disabled={scooterDays >= 5}
                   aria-label="Increase rental days"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#faf7f2] text-slate-700 ring-1 ring-stone-200 hover:bg-stone-100 disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -612,7 +630,7 @@ export const BudgetCalculator: React.FC = () => {
             </div>
 
             {/* Daily Rate */}
-            <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200/80">
+            <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                 <span>Daily Rate (₱/day)</span>
                 <span>Default: ₱350</span>
@@ -630,7 +648,7 @@ export const BudgetCalculator: React.FC = () => {
                     setScooterRate(Number.isNaN(val) ? 0 : Math.max(0, val));
                   }}
                   aria-label="Daily motorcycle rental rate in pesos"
-                  className="w-20 rounded-lg border border-stone-200 bg-[#faf7f2] px-2 py-1 text-sm font-bold text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
+                  className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-sm font-bold text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none"
                 />
                 <div className="flex flex-1 flex-wrap justify-end gap-1">
                   {[300, 350, 400, 700].map((preset) => (
@@ -640,8 +658,8 @@ export const BudgetCalculator: React.FC = () => {
                       onClick={() => setScooterRate(preset)}
                       className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
                         scooterRate === preset
-                          ? 'bg-[#0d6e7a] text-white'
-                          : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
                       ₱{preset}
@@ -656,8 +674,8 @@ export const BudgetCalculator: React.FC = () => {
 
       {/* Live Summary Hero Banner */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-3xl bg-gradient-to-br from-[#0d6e7a] to-[#084c55] p-6 text-white shadow-md">
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">
+        <div className="rounded-3xl bg-gradient-to-br from-[#071a33] via-[#0c3559] to-[#0891b2] p-6 text-white shadow-md shadow-sky-900/15">
+          <p className="text-xs font-semibold uppercase tracking-wider text-cyan-200">
             Estimated Per Person ({tier === 'budget' ? 'Budget' : 'Mid-Range'})
           </p>
           <p className="mt-1.5 font-display text-3xl font-bold sm:text-4xl">
@@ -666,7 +684,7 @@ export const BudgetCalculator: React.FC = () => {
               calculation.avgPerPaxMax
             )}
           </p>
-          <p className="mt-2 text-xs text-teal-100/90">
+          <p className="mt-2 text-xs text-sky-100/90">
             {safeDiscounted > 0 && regularPax > 0 ? (
               <>
                 Regular pax:{' '}
@@ -677,7 +695,7 @@ export const BudgetCalculator: React.FC = () => {
                   )}
                 </strong>{' '}
                 • Discounted pax:{' '}
-                <strong className="text-amber-200">
+                <strong className="text-cyan-200">
                   {formatRange(
                     calculation.discountedIndividualMin,
                     calculation.discountedIndividualMax
@@ -694,11 +712,11 @@ export const BudgetCalculator: React.FC = () => {
           </p>
         </div>
 
-        <div className="rounded-3xl border border-amber-200/80 bg-gradient-to-br from-[#fffaf1] to-[#f7ecdc] p-6 text-slate-900 shadow-xs">
+        <div className="rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-white via-sky-50/70 to-indigo-50/80 p-6 text-slate-900 shadow-xs">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
-                Total Group Budget ({travelers} Travelers)
+              <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+                Total Group Budget ({travelers} {travelers === 1 ? 'Traveler' : 'Travelers'})
               </p>
               <p className="mt-1.5 font-display text-3xl font-bold text-slate-900 sm:text-4xl">
                 {formatRange(
@@ -724,8 +742,8 @@ export const BudgetCalculator: React.FC = () => {
       </div>
 
       {/* Itemized Breakdown Table */}
-      <div className="overflow-hidden rounded-3xl border border-stone-200/90 bg-white shadow-xs">
-        <div className="flex items-center justify-between border-b border-stone-200/80 bg-[#faf7f2] px-5 py-3.5">
+      <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xs">
+        <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50 px-5 py-3.5">
           <h3 className="font-display text-lg font-semibold text-slate-900">
             Itemized Cost Breakdown
           </h3>
@@ -734,16 +752,16 @@ export const BudgetCalculator: React.FC = () => {
           </span>
         </div>
 
-        <div className="divide-y divide-stone-100">
+        <div className="divide-y divide-slate-100">
           {calculation.items.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.id}
-                className="flex flex-col gap-3 px-5 py-4 transition hover:bg-[#fcfaf6] sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-5 py-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex items-start gap-3.5">
-                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
+                  <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-800">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div>
@@ -751,7 +769,7 @@ export const BudgetCalculator: React.FC = () => {
                       <p className="text-sm font-semibold text-slate-900">
                         {item.label}
                       </p>
-                      <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                         {item.tag}
                       </span>
                     </div>
@@ -771,7 +789,7 @@ export const BudgetCalculator: React.FC = () => {
                     </p>
                   </div>
                   <div className="min-w-[115px] text-right">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-teal-700">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-700">
                       Group ({travelers})
                     </p>
                     <p className="text-sm font-bold text-slate-900">

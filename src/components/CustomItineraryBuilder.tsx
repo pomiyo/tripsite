@@ -51,6 +51,7 @@ interface CustomItineraryBuilderProps {
   isViewingShared: boolean;
   onSaveSharedToDevice: () => void;
   onDismissShared: () => void;
+  travelers: number;
 }
 
 const MODE_ICON = {
@@ -75,6 +76,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   isViewingShared,
   onSaveSharedToDevice,
   onDismissShared,
+  travelers,
 }) => {
   const [activeDay, setActiveDay] = useState<TripDay>(1);
   const [selectedStopUid, setSelectedStopUid] = useState<string | null>(null);
@@ -117,7 +119,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const activePlace = activeStop ? PLACES_BY_ID[activeStop.placeId] : null;
 
   const routeStats = useMemo(() => computeDayRouteStats(dayStops), [dayStops]);
-  const feesSummary = useMemo(() => estimateCustomPlanFees(plan, 6), [plan]);
+  const feesSummary = useMemo(
+    () => estimateCustomPlanFees(plan, travelers),
+    [plan, travelers]
+  );
 
   const mapMarkers: MapStopMarker[] = useMemo(() => {
     return dayStops
@@ -245,7 +250,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   };
 
   const handleCopyChatSummary = async () => {
-    const text = formatCustomPlanForChat(plan);
+    const text = formatCustomPlanForChat(plan, travelers);
     try {
       await navigator.clipboard.writeText(text);
       setCopiedChat(true);
@@ -303,7 +308,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             <button
               type="button"
               onClick={onSaveSharedToDevice}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0d6e7a] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0a5761]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-sky-700"
             >
               <Check className="h-3.5 w-3.5" />
               Save to My Device
@@ -321,8 +326,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
       {/* QUICK-START EMPTY STATE (when all 3 days are empty & not started blank) */}
       {emptyAll && !startedBlank ? (
-        <div className="rounded-3xl border border-stone-200/90 bg-white p-6 text-center shadow-xs sm:p-10">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-[#0d6e7a]">
+        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 text-center shadow-xs sm:p-10">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
             <Sparkles className="h-7 w-7" />
           </div>
           <h2 className="mt-4 font-display text-2xl font-semibold text-slate-900">
@@ -338,7 +343,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             <button
               type="button"
               onClick={handleCopyRecommended}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0d6e7a] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0a5761] sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-sky-700 sm:w-auto"
             >
               <Copy className="h-4 w-4" />
               Copy Recommended Plan to Edit
@@ -349,9 +354,9 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 setStartedBlank(true);
                 setPickerOpen(true);
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-stone-300 bg-[#faf7f2] px-5 py-3 text-sm font-bold text-slate-800 transition hover:bg-stone-100 sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-slate-50 px-5 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-100 sm:w-auto"
             >
-              <Plus className="h-4 w-4 text-teal-700" />
+              <Plus className="h-4 w-4 text-sky-700" />
               Start Blank
             </button>
           </div>
@@ -365,7 +370,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       ) : (
         <>
           {/* TOP BAR: Day Tabs + Share/Chat/Reset Actions */}
-          <div className="space-y-3 rounded-2xl border border-stone-200/80 bg-white/95 p-3.5 shadow-xs">
+          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-xs">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               {/* Day Sub-tabs */}
               <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
@@ -381,8 +386,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       }}
                       className={`flex items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-xs font-bold transition sm:min-w-[148px] ${
                         active
-                          ? 'bg-[#0d6e7a] text-white shadow-xs'
-                          : 'bg-stone-100 text-slate-700 hover:bg-stone-200/80'
+                          ? 'bg-sky-600 text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
                       }`}
                     >
                       <span className="truncate">{DAY_META[d].shortLabel}</span>
@@ -406,7 +411,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   type="button"
                   onClick={handleCopyShareLink}
                   disabled={totalStops === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0d6e7a] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0a5761] disabled:opacity-45"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-sky-700 disabled:opacity-45"
                 >
                   {copiedLink ? (
                     <>
@@ -425,7 +430,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   type="button"
                   onClick={handleCopyChatSummary}
                   disabled={totalStops === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50/75 px-3.5 py-2 text-xs font-bold text-teal-900 transition hover:bg-teal-100/80 disabled:opacity-45"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50/75 px-3.5 py-2 text-xs font-bold text-sky-900 transition hover:bg-sky-100/80 disabled:opacity-45"
                 >
                   {copiedChat ? (
                     <>
@@ -434,7 +439,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     </>
                   ) : (
                     <>
-                      <MessageSquareText className="h-3.5 w-3.5 text-teal-700" />
+                      <MessageSquareText className="h-3.5 w-3.5 text-sky-700" />
                       Copy for Group Chat
                     </>
                   )}
@@ -443,10 +448,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyRecommended}
-                  className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-[#faf7f2] px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-stone-100"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
                   title="Replace custom plan with the Recommended 3-Day Plan"
                 >
-                  <Copy className="h-3.5 w-3.5 text-teal-700" />
+                  <Copy className="h-3.5 w-3.5 text-sky-700" />
                   <span className="hidden sm:inline">Load Recommended</span>
                 </button>
 
@@ -480,13 +485,13 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 )}
 
                 {/* Mobile Plan / Map Toggle */}
-                <div className="ml-auto flex rounded-xl bg-stone-100 p-1 lg:hidden">
+                <div className="ml-auto flex rounded-xl bg-slate-100 p-1 lg:hidden">
                   <button
                     type="button"
                     onClick={() => setMobileView('list')}
                     className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                       mobileView === 'list'
-                        ? 'bg-white text-teal-900 shadow-xs'
+                        ? 'bg-white text-sky-900 shadow-xs'
                         : 'text-slate-600'
                     }`}
                   >
@@ -498,7 +503,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     onClick={() => setMobileView('map')}
                     className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                       mobileView === 'map'
-                        ? 'bg-white text-teal-900 shadow-xs'
+                        ? 'bg-white text-sky-900 shadow-xs'
                         : 'text-slate-600'
                     }`}
                   >
@@ -519,19 +524,19 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               }`}
             >
               {/* Day Route Distance Header + Add a Place button */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-teal-200/70 bg-teal-50/55 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-200/70 bg-sky-50/55 px-4 py-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-teal-800">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-sky-800">
                     {DAY_META[activeDay].dateLabel}
                   </p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-semibold text-slate-800">
                     <span className="inline-flex items-center gap-1">
-                      <Route className="h-3.5 w-3.5 text-teal-700" />
+                      <Route className="h-3.5 w-3.5 text-sky-700" />
                       Total: {totalDistanceLabel}
                     </span>
                     {routeStats.totalMinutes > 0 && (
                       <span className="inline-flex items-center gap-1 text-slate-600">
-                        <Clock className="h-3.5 w-3.5 text-teal-700" />
+                        <Clock className="h-3.5 w-3.5 text-sky-700" />
                         ~{routeStats.totalMinutes} min travel
                       </span>
                     )}
@@ -541,7 +546,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 <button
                   type="button"
                   onClick={() => setPickerOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0d6e7a] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0a5761]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-sky-700"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add a Place
@@ -550,7 +555,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
               {/* Empty Day Prompt */}
               {dayStops.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-stone-300 bg-white/80 p-6 text-center">
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/80 p-6 text-center">
                   <p className="text-sm font-semibold text-slate-700">
                     No stops on {DAY_META[activeDay].shortLabel} yet
                   </p>
@@ -561,7 +566,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   <button
                     type="button"
                     onClick={() => setPickerOpen(true)}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0d6e7a] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0a5761]"
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-sky-700"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add First Stop to Day {activeDay}
@@ -583,8 +588,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       <div key={stop.uid} className="space-y-1.5">
                         {/* Leg-by-leg distance / travel time connector */}
                         {prevLeg && (
-                          <div className="ml-5 flex items-center gap-2 border-l-2 border-dashed border-teal-300/80 py-0.5 pl-4">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200/70">
+                          <div className="ml-5 flex items-center gap-2 border-l-2 border-dashed border-sky-300/80 py-0.5 pl-4">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200/70">
                               <LegIcon className="h-3 w-3" />
                               {prevLeg.estimate.isSamePoint
                                 ? 'Same location (0 m)'
@@ -617,8 +622,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                           }}
                           className={`rounded-2xl border p-3.5 transition-all ${
                             isSelected
-                              ? 'border-[#0d6e7a] bg-white shadow-md ring-2 ring-teal-600/15'
-                              : 'border-stone-200/85 bg-white/95 hover:border-teal-300'
+                              ? 'border-sky-500 bg-white shadow-md ring-2 ring-sky-600/15'
+                              : 'border-slate-200/85 bg-white/95 hover:border-sky-300'
                           } ${
                             dragOverIndex === idx && dragIndex !== idx
                               ? 'ring-2 ring-amber-400'
@@ -630,7 +635,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                             <div className="flex min-w-0 items-start gap-2.5">
                               <div className="flex items-center gap-1 pt-0.5">
                                 <GripVertical className="hidden h-4 w-4 cursor-grab text-slate-300 lg:block" />
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0d6e7a] text-xs font-bold text-white">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
                                   {idx + 1}
                                 </span>
                               </div>
@@ -642,12 +647,12 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                     setSelectedStopUid(stop.uid);
                                     setMobileSheetOpen(true);
                                   }}
-                                  className="text-left font-display text-base font-semibold leading-snug text-slate-900 hover:text-[#0d6e7a]"
+                                  className="text-left font-display text-base font-semibold leading-snug text-slate-900 hover:text-sky-600"
                                 >
                                   {place.name}
                                 </button>
                                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
-                                  <span className="font-medium text-teal-700">
+                                  <span className="font-medium text-sky-700">
                                     {place.category}
                                   </span>
                                   <span>•</span>
@@ -668,7 +673,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                 onClick={() => reorderStop(idx, idx - 1)}
                                 disabled={idx === 0}
                                 aria-label="Move stop up"
-                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 bg-[#faf7f2] text-slate-600 transition hover:bg-stone-100 disabled:opacity-35"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 disabled:opacity-35"
                               >
                                 <ArrowUp className="h-3.5 w-3.5" />
                               </button>
@@ -677,7 +682,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                 onClick={() => reorderStop(idx, idx + 1)}
                                 disabled={idx === dayStops.length - 1}
                                 aria-label="Move stop down"
-                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-stone-200 bg-[#faf7f2] text-slate-600 transition hover:bg-stone-100 disabled:opacity-35"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 disabled:opacity-35"
                               >
                                 <ArrowDown className="h-3.5 w-3.5" />
                               </button>
@@ -690,7 +695,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                   )
                                 }
                                 aria-label="Move stop to another day"
-                                className="h-7 rounded-lg border border-stone-200 bg-[#faf7f2] px-1.5 text-[11px] font-semibold text-slate-700 outline-none"
+                                className="h-7 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-semibold text-slate-700 outline-none"
                               >
                                 <option value={1}>D1</option>
                                 <option value={2}>D2</option>
@@ -726,7 +731,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                 }
                                 placeholder="Time (e.g. 9:00 AM)"
                                 aria-label="Stop time"
-                                className="w-full rounded-xl border border-stone-200 bg-[#faf7f2] py-1.5 pl-7 pr-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-7 pr-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-sky-600 focus:bg-white focus:outline-none"
                               />
                             </div>
                             <div className="relative sm:col-span-8">
@@ -743,7 +748,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                 }
                                 placeholder="Note (e.g. Lunch stop, Sunset photos)"
                                 aria-label="Custom stop note"
-                                className="w-full rounded-xl border border-stone-200 bg-[#faf7f2] py-1.5 pl-7 pr-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-7 pr-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-sky-600 focus:bg-white focus:outline-none"
                               />
                             </div>
                           </div>
@@ -774,15 +779,15 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               )}
 
               {/* Entrance & Activity Fees Subtotal Card (across entire 3-day custom plan) */}
-              <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs">
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                       <Ticket className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                        Custom Plan Activity Subtotal (6 Pax)
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                        Custom Plan Activity Subtotal ({travelers} Pax)
                       </p>
                       <h3 className="text-sm font-bold text-slate-900">
                         Est. Entrance & Activity Fees
@@ -790,7 +795,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-display text-lg font-bold text-[#0d6e7a]">
+                    <p className="font-display text-lg font-bold text-sky-600">
                       {feesSummary.items.length > 0
                         ? `${fmtRange(feesSummary.perPaxMin, feesSummary.perPaxMax)}/pax`
                         : '₱0'}
@@ -805,7 +810,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 </div>
 
                 {feesSummary.items.length > 0 ? (
-                  <ul className="mt-3 space-y-1.5 border-t border-stone-100 pt-2.5 text-xs">
+                  <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5 text-xs">
                     {feesSummary.items.map((item) => (
                       <li
                         key={item.placeId}
@@ -840,7 +845,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 mobileView === 'map' ? 'block' : 'hidden lg:block'
               }`}
             >
-              <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
                 <div
                   className={`relative w-full ${
                     mobileView === 'map' ? 'h-[66vh] lg:h-[340px]' : 'h-[340px]'
@@ -862,7 +867,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
                   {/* Floating Day Route Summary */}
                   <div className="pointer-events-none absolute left-3 top-3 z-[400] max-w-[78%] rounded-xl border border-white/80 bg-white/95 px-3 py-2 shadow-md backdrop-blur-sm">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-700">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-700">
                       Custom {DAY_META[activeDay].shortLabel} • {dayStops.length}{' '}
                       Stop{dayStops.length === 1 ? '' : 's'} •{' '}
                       {totalDistanceLabel}
@@ -883,9 +888,9 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       onClick={() =>
                         setFitTrigger(`custom-${activeDay}-${Date.now()}`)
                       }
-                      className="absolute bottom-3 right-3 z-[400] inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-md ring-1 ring-stone-200 transition hover:bg-white"
+                      className="absolute bottom-3 right-3 z-[400] inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-md ring-1 ring-slate-200 transition hover:bg-white"
                     >
-                      <RotateCcw className="h-3.5 w-3.5 text-teal-700" />
+                      <RotateCcw className="h-3.5 w-3.5 text-sky-700" />
                       Fit Day {activeDay}
                     </button>
                   )}
@@ -894,7 +899,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     <button
                       type="button"
                       onClick={() => setMobileSheetOpen(true)}
-                      className="absolute bottom-3 left-3 z-[400] flex items-center gap-2 rounded-xl bg-[#0d6e7a] px-3.5 py-2 text-xs font-semibold text-white shadow-lg lg:hidden"
+                      className="absolute bottom-3 left-3 z-[400] flex items-center gap-2 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg lg:hidden"
                     >
                       Details: {activePlace.name}
                     </button>
@@ -902,7 +907,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 </div>
 
                 {/* Desktop Detail Panel */}
-                <div className="hidden max-h-[430px] overflow-y-auto border-t border-stone-200/80 p-5 lg:block coastal-scroll">
+                <div className="hidden max-h-[430px] overflow-y-auto border-t border-slate-200/80 p-5 lg:block coastal-scroll">
                   {activePlace && activeStop ? (
                     <PlaceDetailCard
                       place={activePlace}
@@ -917,7 +922,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     />
                   ) : (
                     <div className="py-10 text-center text-sm text-slate-500">
-                      <MapPin className="mx-auto mb-2 h-6 w-6 text-teal-700/60" />
+                      <MapPin className="mx-auto mb-2 h-6 w-6 text-sky-700/60" />
                       Add stops to <strong>Day {activeDay}</strong> to inspect
                       photos, hours, fees, and Google Maps links here.
                     </div>
@@ -940,9 +945,9 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-stone-200 bg-[#faf7f2] px-5 py-4">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
                   Add to {DAY_META[activeDay].shortLabel}
                 </p>
                 <h3 className="font-display text-lg font-semibold text-slate-900">
@@ -953,14 +958,14 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 type="button"
                 onClick={() => setPickerOpen(false)}
                 aria-label="Close place picker"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-500 ring-1 ring-stone-200 hover:text-slate-900"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-500 ring-1 ring-slate-200 hover:text-slate-900"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Search & Category Pills */}
-            <div className="space-y-2.5 border-b border-stone-100 px-5 py-3">
+            <div className="space-y-2.5 border-b border-slate-100 px-5 py-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
@@ -969,7 +974,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   onChange={(e) => setPickerSearch(e.target.value)}
                   placeholder="Search places (e.g., Ruins, Virgin Island, Burrito, Cafe)..."
                   autoFocus
-                  className="w-full rounded-xl border border-stone-200 bg-[#faf7f2] py-2 pl-9 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-sky-600 focus:bg-white focus:outline-none"
                 />
                 {pickerSearch && (
                   <button
@@ -992,8 +997,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       onClick={() => setPickerCategory(cat)}
                       className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                         active
-                          ? 'bg-[#0d6e7a] text-white'
-                          : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
                       {cat}
@@ -1013,7 +1018,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 return (
                   <div
                     key={place.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-[#fcfaf7] p-2.5 transition hover:border-teal-300 hover:bg-white"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-2.5 transition hover:border-sky-300 hover:bg-white"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div
@@ -1046,7 +1051,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                               {place.rating.toFixed(1)}
                             </span>
                           )}
-                          <span className="font-medium text-teal-700">
+                          <span className="font-medium text-sky-700">
                             {place.category}
                           </span>
                           <span>•</span>
@@ -1063,7 +1068,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
                         alreadyInDay
                           ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-100'
-                          : 'bg-[#0d6e7a] text-white hover:bg-[#0a5761]'
+                          : 'bg-sky-600 text-white hover:bg-sky-700'
                       }`}
                     >
                       {alreadyInDay ? (
@@ -1083,7 +1088,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               })}
             </div>
 
-            <div className="flex items-center justify-between border-t border-stone-200 bg-[#faf7f2] px-5 py-3 text-xs">
+            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3 text-xs">
               <span className="text-slate-500">
                 Day {activeDay} now has{' '}
                 <strong className="text-slate-900">{dayStops.length}</strong>{' '}
@@ -1111,7 +1116,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             className="max-h-[86vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl coastal-scroll"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-stone-300" />
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-300" />
             <PlaceDetailCard
               place={activePlace}
               extraHeaderBadge={
