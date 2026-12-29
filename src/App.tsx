@@ -542,6 +542,7 @@ export const App: React.FC = () => {
               onChangeTravelers={setTravelers}
               tripDates={activeTripDates}
               isOnline={isOnline}
+              onOpenEmergency={() => setSosModalOpen(true)}
             />
           )}
 

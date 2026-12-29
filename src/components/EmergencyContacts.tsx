@@ -229,9 +229,9 @@ export const EmergencyContacts: React.FC<EmergencyContactsProps> = ({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter police, hospital, PCG…"
+              placeholder="Search police, hospital…"
               aria-label="Search emergency contacts"
-              className="w-full rounded-lg border border-black/12 bg-[#FAF9F6] py-1.5 pl-8 pr-7 text-xs text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-black/12 bg-[#FAF9F6] py-1.5 pl-8 pr-7 text-xs text-[#000000] placeholder:text-[#76736C] focus:border-[#000000] focus:bg-white focus:outline-none"
             />
             {query && (
               <button

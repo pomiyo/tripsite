@@ -11,6 +11,7 @@ import {
   Minus,
   Plus,
   RefreshCw,
+  Siren,
   Sun,
   Trash2,
   Users,
@@ -30,7 +31,6 @@ import {
   OfflineStatus,
   prefetchBantayanMapTiles,
 } from '../utils/offline';
-import { EmergencyContacts } from './EmergencyContacts';
 
 interface LocalGuideToolsProps {
   weather: WeatherState;
@@ -40,6 +40,7 @@ interface LocalGuideToolsProps {
   onChangeTravelers: (count: number) => void;
   tripDates: TripDates;
   isOnline: boolean;
+  onOpenEmergency: () => void;
 }
 
 const CHECKLIST_STORAGE_KEY = 'bantayan2027_checklist_checked';
@@ -142,6 +143,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   onChangeTravelers,
   tripDates,
   isOnline,
+  onOpenEmergency,
 }) => {
   // Offline cache status & map tile prefetcher
   const [offlineStatus, setOfflineStatus] = useState<OfflineStatus>({
@@ -429,7 +431,6 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
             { id: 'guide-tools', label: 'Tools' },
             { id: 'guide-weather', label: 'Weather & Offline' },
             { id: 'guide-advisories', label: 'Advisories' },
-            { id: 'guide-emergency', label: 'Emergency' },
           ].map((item, idx) => (
             <button
               key={item.id}
@@ -444,6 +445,14 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={onOpenEmergency}
+            className="inline-flex items-center gap-1 rounded-md bg-[#FF9398]/30 px-2.5 py-1.5 font-semibold text-[#000000] transition hover:bg-[#FF9398]/55"
+          >
+            <Siren className="h-3 w-3" />
+            SOS Hotlines
+          </button>
         </nav>
       </header>
 
@@ -1275,40 +1284,46 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-black/8 pt-4">
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <a
-                href="https://www.pagasa.dost.gov.ph/marine#gale-warning"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-[#0D6E82] hover:underline"
+          <div className="space-y-3 border-t border-black/8 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <a
+                  href="https://www.pagasa.dost.gov.ph/marine#gale-warning"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#000000] underline decoration-[#ECD06F] decoration-2 underline-offset-2 hover:decoration-[#FF9398]"
+                >
+                  PAGASA Gale Warnings
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                <span className="text-black/20">·</span>
+                <a
+                  href="https://www.pagasa.dost.gov.ph/weather"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#000000] underline decoration-[#ECD06F] decoration-2 underline-offset-2 hover:decoration-[#FF9398]"
+                >
+                  PAGASA Forecast
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenEmergency}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#000000] px-3 py-1.5 text-xs font-semibold text-[#FF9398] transition hover:bg-[#FF9398] hover:text-[#000000]"
               >
-                PAGASA Gale Warnings
-                <ExternalLink className="h-3 w-3" />
-              </a>
-              <span className="text-black/20">·</span>
-              <a
-                href="https://www.pagasa.dost.gov.ph/weather"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-[#0D6E82] hover:underline"
-              >
-                PAGASA Forecast
-                <ExternalLink className="h-3 w-3" />
-              </a>
+                <Siren className="h-3.5 w-3.5" />
+                Open LGU Emergency Directory
+              </button>
             </div>
-            <p className="mt-1.5 text-[11px] text-[#8A8F98]">
+            <p className="text-[11px] text-[#76736C]">
               Always check PCG Central Visayas &amp; Santa Fe Tourism advisories
               before boarding ferries or Virgin Island boats. National
-              Emergency: <strong className="text-[#111315]">911</strong>.
+              Emergency: <strong className="text-[#000000]">911</strong>.
             </p>
           </div>
         </section>
-      </div>
-
-      {/* SECTION 4: Emergency Hotlines Directory (Also instant-access via Top HUD SOS button) */}
-      <div id="guide-emergency" className="scroll-mt-24">
-        <EmergencyContacts />
       </div>
     </div>
   );
