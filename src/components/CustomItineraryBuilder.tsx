@@ -60,6 +60,8 @@ interface CustomItineraryBuilderProps {
   tripDates: TripDates;
   onChangeDayDate: (day: TripDay, iso: string) => void;
   onSwitchToRecommended: () => void;
+  mobileView: 'list' | 'map';
+  onChangeMobileView: (view: 'list' | 'map') => void;
 }
 
 const MODE_ICON = {
@@ -88,13 +90,14 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   tripDates,
   onChangeDayDate,
   onSwitchToRecommended,
+  mobileView,
+  onChangeMobileView,
 }) => {
   const [activeDay, setActiveDay] = useState<TripDay>(1);
   const [selectedStopUid, setSelectedStopUid] = useState<string | null>(null);
   const [startedBlank, setStartedBlank] = useState<boolean>(false);
   const [desktopLeftOpen, setDesktopLeftOpen] = useState<boolean>(true);
   const [desktopDetailOpen, setDesktopDetailOpen] = useState<boolean>(false);
-  const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
   const [fitTrigger, setFitTrigger] = useState<string>('custom-1-0');
 
@@ -764,9 +767,19 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      {/* FULL-SCREEN DYNAMIC CUSTOM ROUTE MAP */}
-      <div className="absolute inset-0 z-0">
+    <div
+      className={
+        mobileView === 'list'
+          ? 'relative min-h-dvh w-full lg:h-full lg:overflow-hidden'
+          : 'relative h-full w-full overflow-hidden'
+      }
+    >
+      {/* FULL-SCREEN DYNAMIC CUSTOM ROUTE MAP (hidden on mobile List for native iOS WKWebView scroll) */}
+      <div
+        className={`absolute inset-0 z-0 ${
+          mobileView === 'list' ? 'hidden lg:block' : 'block'
+        }`}
+      >
         <LeafletMap
           markers={mapMarkers}
           activePlaceId={activeStop?.placeId ?? null}
@@ -838,12 +851,18 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       )}
 
       {/* MOBILE FLOATING TOP BAR */}
-      <div className="pointer-events-none absolute inset-x-3 top-[66px] z-20 lg:hidden">
+      <div className="pointer-events-none fixed inset-x-3 top-[66px] z-20 lg:hidden">
         <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-xl p-1.5">
           <div className="flex-1">{modeSwitcherBar}</div>
           <button
             type="button"
-            onClick={() => setMobileView((v) => (v === 'list' ? 'map' : 'list'))}
+            onClick={() => {
+              const next = mobileView === 'list' ? 'map' : 'list';
+              onChangeMobileView(next);
+              if (next === 'map') {
+                setFitTrigger(`custom-${activeDay}-${Date.now()}`);
+              }
+            }}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#111315] px-3 py-1.5 text-[11px] font-semibold text-white"
           >
             {mobileView === 'list' ? (
@@ -861,10 +880,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
         </div>
       </div>
 
-      {/* MOBILE LIST OVERLAY */}
+      {/* MOBILE LIST VIEW — Native Document Flow */}
       {mobileView === 'list' && (
-        <div className="studio-canvas absolute inset-0 z-10 h-full overflow-y-auto overscroll-y-contain touch-pan-y px-3 pb-32 pt-[124px] lg:hidden coastal-scroll">
-          <div className="rounded-2xl border border-black/8 bg-white p-4">
+        <div className="relative z-10 min-h-dvh px-3 pb-32 pt-[124px] lg:hidden">
+          <div className="editorial-sheet rounded-2xl p-4">
             {builderBody}
           </div>
         </div>
@@ -1066,8 +1085,9 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               }
               onClose={() => setMobileSheetOpen(false)}
               onShowOnMap={() => {
-                setMobileView('map');
+                onChangeMobileView('map');
                 setMobileSheetOpen(false);
+                setFitTrigger(`custom-${activeDay}-${Date.now()}`);
               }}
               compactPhoto
             />

@@ -125,6 +125,12 @@ export const App: React.FC = () => {
   );
   const [dateModalOpen, setDateModalOpen] = useState<boolean>(false);
   const [sosModalOpen, setSosModalOpen] = useState<boolean>(false);
+  const [exploreMobileView, setExploreMobileView] = useState<'map' | 'list'>(
+    'map'
+  );
+  const [itineraryMobileView, setItineraryMobileView] = useState<
+    'list' | 'map'
+  >('list');
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -147,6 +153,9 @@ export const App: React.FC = () => {
   const activeCustomPlan = sharedPlan ?? savedCustomPlan;
   const customStopCount = countCustomStops(activeCustomPlan);
   const isMapCanvasTab = activeTab === 'places' || activeTab === 'itinerary';
+  const isMobileListActive =
+    (activeTab === 'places' && exploreMobileView === 'list') ||
+    (activeTab === 'itinerary' && itineraryMobileView === 'list');
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -369,15 +378,19 @@ export const App: React.FC = () => {
     <div
       className={
         isMapCanvasTab
-          ? 'relative h-dvh w-screen overflow-hidden'
+          ? isMobileListActive
+            ? 'studio-canvas relative min-h-dvh w-full overflow-x-clip lg:h-dvh lg:w-screen lg:overflow-hidden'
+            : 'relative h-dvh w-screen overflow-hidden'
           : 'studio-canvas relative min-h-dvh w-full overflow-x-clip'
       }
     >
       {/* Ambient Soft-Blurred Pharrell Coral & Yellow Atmosphere Behind Frosted Cards */}
-      {!isMapCanvasTab && (
+      {(!isMapCanvasTab || isMobileListActive) && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+          className={`pointer-events-none fixed inset-0 -z-10 overflow-hidden ${
+            isMapCanvasTab ? 'lg:hidden' : ''
+          }`}
         >
           <div className="blur-orb-yellow absolute -left-24 -top-20 h-[440px] w-[440px] rounded-full" />
           <div className="blur-orb-coral absolute -right-20 top-[14%] h-[420px] w-[420px] rounded-full" />
@@ -517,11 +530,22 @@ export const App: React.FC = () => {
 
       {/* MAIN WORKSPACE */}
       {isMapCanvasTab ? (
-        <main className="h-full w-full">
+        <main
+          className={
+            isMobileListActive
+              ? 'min-h-dvh w-full lg:h-full'
+              : 'h-full w-full'
+          }
+        >
           {activeTab === 'places' && (
             <PlacesExplorer
               customPlan={activeCustomPlan}
               onTogglePlaceInDay={handleTogglePlaceInDay}
+              mobileView={exploreMobileView}
+              onChangeMobileView={(v) => {
+                setExploreMobileView(v);
+                if (v === 'list') window.scrollTo({ top: 0 });
+              }}
             />
           )}
           {activeTab === 'itinerary' && (
@@ -536,6 +560,11 @@ export const App: React.FC = () => {
               travelers={travelers}
               tripDates={activeTripDates}
               onChangeDayDate={handleChangeDayDate}
+              mobileView={itineraryMobileView}
+              onChangeMobileView={(v) => {
+                setItineraryMobileView(v);
+                if (v === 'list') window.scrollTo({ top: 0 });
+              }}
             />
           )}
         </main>

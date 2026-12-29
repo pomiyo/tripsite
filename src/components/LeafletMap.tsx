@@ -192,6 +192,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const [mapStyle, setMapStyle] = useState<MapStyleId>('modern');
   const [locating, setLocating] = useState<boolean>(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
+  const [visibleTick, setVisibleTick] = useState<number>(0);
 
   const getEffectivePadding = (): {
     tl: [number, number];
@@ -237,8 +238,20 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     layerGroupRef.current = group;
     userLocationLayerRef.current = userGroup;
 
-    const ro = new ResizeObserver(() => {
-      map.invalidateSize({ animate: false });
+    let wasHidden =
+      !containerRef.current || containerRef.current.clientWidth === 0;
+    const ro = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      const isNowVisible = Boolean(rect && rect.width > 0 && rect.height > 0);
+      if (isNowVisible) {
+        map.invalidateSize({ animate: false });
+        if (wasHidden) {
+          wasHidden = false;
+          setVisibleTick((n) => n + 1);
+        }
+      } else {
+        wasHidden = true;
+      }
     });
     ro.observe(containerRef.current);
 
@@ -442,10 +455,12 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     });
   }, [markers, activePlaceId, originPlaceId, routes]);
 
-  // Fit all markers when switching day or resetting view
+  // Fit all markers when switching day, resetting view, or becoming visible on mobile
   useEffect(() => {
     const map = mapRef.current;
     if (!map || markers.length === 0) return;
+    const size = map.getSize();
+    if (size.x === 0 || size.y === 0) return;
 
     const bounds = L.latLngBounds(
       markers.map((m) => [m.place.lat, m.place.lng] as [number, number])
@@ -467,12 +482,14 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitAllTrigger]);
+  }, [fitAllTrigger, visibleTick]);
 
   // Smoothly pan/zoom to active pin
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !activePlaceId) return;
+    const size = map.getSize();
+    if (size.x === 0 || size.y === 0) return;
 
     const target = markers.find((m) => m.place.id === activePlaceId);
     if (!target) return;

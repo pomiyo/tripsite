@@ -35,6 +35,8 @@ interface ItineraryViewProps {
   travelers: number;
   tripDates: TripDates;
   onChangeDayDate: (day: TripDay, iso: string) => void;
+  mobileView: 'list' | 'map';
+  onChangeMobileView: (view: 'list' | 'map') => void;
 }
 
 const STORAGE_KEY = 'bantayan2027_visited_stops';
@@ -57,6 +59,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   travelers,
   tripDates,
   onChangeDayDate,
+  mobileView,
+  onChangeMobileView,
 }) => {
   const [activeDayNum, setActiveDayNum] = useState<1 | 2 | 3>(1);
   const [selectedStopId, setSelectedStopId] = useState<string>(
@@ -72,7 +76,6 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   });
   const [desktopLeftOpen, setDesktopLeftOpen] = useState<boolean>(true);
   const [desktopDetailOpen, setDesktopDetailOpen] = useState<boolean>(true);
-  const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [fitTrigger, setFitTrigger] = useState<string>('day-1-0');
 
@@ -150,6 +153,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         tripDates={tripDates}
         onChangeDayDate={onChangeDayDate}
         onSwitchToRecommended={() => onChangeMode('recommended')}
+        mobileView={mobileView}
+        onChangeMobileView={onChangeMobileView}
       />
     );
   }
@@ -400,9 +405,19 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      {/* FULL-SCREEN INTERACTIVE DAY ROUTE MAP */}
-      <div className="absolute inset-0 z-0">
+    <div
+      className={
+        mobileView === 'list'
+          ? 'relative min-h-dvh w-full lg:h-full lg:overflow-hidden'
+          : 'relative h-full w-full overflow-hidden'
+      }
+    >
+      {/* FULL-SCREEN INTERACTIVE DAY ROUTE MAP (hidden on mobile List so iOS WKWebView scrolls document natively) */}
+      <div
+        className={`absolute inset-0 z-0 ${
+          mobileView === 'list' ? 'hidden lg:block' : 'block'
+        }`}
+      >
         <LeafletMap
           markers={mapMarkers}
           activePlaceId={activeStop.placeId}
@@ -492,12 +507,18 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       )}
 
       {/* MOBILE FLOATING TOP CONTROLS */}
-      <div className="pointer-events-none absolute inset-x-3 top-[66px] z-20 space-y-2 lg:hidden">
+      <div className="pointer-events-none fixed inset-x-3 top-[66px] z-20 space-y-2 lg:hidden">
         <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-xl p-1.5">
           <div className="flex-1">{modeSwitcherBar}</div>
           <button
             type="button"
-            onClick={() => setMobileView((v) => (v === 'list' ? 'map' : 'list'))}
+            onClick={() => {
+              const next = mobileView === 'list' ? 'map' : 'list';
+              onChangeMobileView(next);
+              if (next === 'map') {
+                setFitTrigger(`day-${activeDayNum}-${Date.now()}`);
+              }
+            }}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#111315] px-3 py-1.5 text-[11px] font-semibold text-white"
           >
             {mobileView === 'list' ? (
@@ -519,10 +540,10 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         </div>
       </div>
 
-      {/* MOBILE LIST OVERLAY */}
+      {/* MOBILE LIST VIEW — Native Document Flow (100% reliable in iOS Safari & Messenger WKWebView) */}
       {mobileView === 'list' && (
-        <div className="studio-canvas absolute inset-0 z-10 h-full overflow-y-auto overscroll-y-contain touch-pan-y px-3 pb-32 pt-[190px] lg:hidden coastal-scroll">
-          <div className="rounded-2xl border border-black/8 bg-white p-4">
+        <div className="relative z-10 min-h-dvh px-3 pb-32 pt-[190px] lg:hidden">
+          <div className="editorial-sheet rounded-2xl p-4">
             {timelineContent}
           </div>
         </div>
@@ -570,8 +591,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               }
               onClose={() => setMobileSheetOpen(false)}
               onShowOnMap={() => {
-                setMobileView('map');
+                onChangeMobileView('map');
                 setMobileSheetOpen(false);
+                setFitTrigger(`day-${activeDayNum}-${Date.now()}`);
               }}
               compactPhoto
             />

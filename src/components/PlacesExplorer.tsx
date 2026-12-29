@@ -27,6 +27,8 @@ import { PlaceDetailCard } from './PlaceDetailCard';
 interface PlacesExplorerProps {
   customPlan: CustomPlan;
   onTogglePlaceInDay: (placeId: string, day: TripDay) => void;
+  mobileView: 'map' | 'list';
+  onChangeMobileView: (view: 'map' | 'list') => void;
 }
 
 const MODE_ICON = {
@@ -38,6 +40,8 @@ const MODE_ICON = {
 export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
   customPlan,
   onTogglePlaceInDay,
+  mobileView,
+  onChangeMobileView,
 }) => {
   const [category, setCategory] = useState<CategoryFilter>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -45,7 +49,6 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
   const [originPlaceId, setOriginPlaceId] = useState<string>('kota-beach');
   const [desktopLeftOpen, setDesktopLeftOpen] = useState<boolean>(true);
   const [desktopDetailOpen, setDesktopDetailOpen] = useState<boolean>(true);
-  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
   const [fitTrigger, setFitTrigger] = useState<number>(0);
 
@@ -128,9 +131,19 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
     googleMapsUrl(selectedPlace.lat, selectedPlace.lng, selectedPlace.name);
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      {/* FULL-SCREEN INTERACTIVE MAP CANVAS */}
-      <div className="absolute inset-0 z-0">
+    <div
+      className={
+        mobileView === 'list'
+          ? 'relative min-h-dvh w-full lg:h-full lg:overflow-hidden'
+          : 'relative h-full w-full overflow-hidden'
+      }
+    >
+      {/* FULL-SCREEN INTERACTIVE MAP CANVAS (hidden on mobile List for native iOS WKWebView scroll) */}
+      <div
+        className={`absolute inset-0 z-0 ${
+          mobileView === 'list' ? 'hidden lg:block' : 'block'
+        }`}
+      >
         <LeafletMap
           markers={mapMarkers}
           activePlaceId={selectedPlace.id}
@@ -438,7 +451,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
       )}
 
       {/* MOBILE: FLOATING TOP SEARCH + CATEGORY BAR */}
-      <div className="pointer-events-none absolute inset-x-3 top-[66px] z-20 space-y-2 lg:hidden">
+      <div className="pointer-events-none fixed inset-x-3 top-[66px] z-20 space-y-2 lg:hidden">
         <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-xl p-1.5">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8F98]" />
@@ -462,7 +475,11 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
 
           <button
             type="button"
-            onClick={() => setMobileView((v) => (v === 'map' ? 'list' : 'map'))}
+            onClick={() => {
+              const next = mobileView === 'map' ? 'list' : 'map';
+              onChangeMobileView(next);
+              if (next === 'map') setFitTrigger((n) => n + 1);
+            }}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#111315] px-3 py-1.5 text-xs font-semibold text-white"
           >
             {mobileView === 'map' ? (
@@ -599,10 +616,10 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
         </div>
       )}
 
-      {/* MOBILE: FULL-SCREEN LIST OVERLAY */}
+      {/* MOBILE: FULL-SCREEN LIST VIEW — Native Document Flow */}
       {mobileView === 'list' && (
-        <div className="studio-canvas absolute inset-0 z-10 h-full overflow-y-auto overscroll-y-contain touch-pan-y px-3 pb-32 pt-[152px] lg:hidden coastal-scroll">
-          <div className="overflow-hidden rounded-2xl border border-black/8 bg-white divide-y divide-black/7">
+        <div className="relative z-10 min-h-dvh px-3 pb-32 pt-[152px] lg:hidden">
+          <div className="editorial-sheet overflow-hidden rounded-2xl divide-y divide-black/7">
             {filteredPlaces.map((place, idx) => {
               const est = estimateTravelBetween(originPlace, place);
               const photo = place.photos[0];
@@ -706,8 +723,9 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               onSetAsOrigin={(id) => setOriginPlaceId(id)}
               onClose={() => setMobileSheetOpen(false)}
               onShowOnMap={() => {
-                setMobileView('map');
+                onChangeMobileView('map');
                 setMobileSheetOpen(false);
+                setFitTrigger((n) => n + 1);
               }}
               compactPhoto
               assignedDays={getPlaceAssignedDays(customPlan, selectedPlace.id)}
