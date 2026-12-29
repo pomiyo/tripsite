@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BadgePercent,
   BedDouble,
@@ -61,6 +61,10 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
 
   const safeDiscounted = Math.min(discountedPax, travelers);
   const regularPax = travelers - safeDiscounted;
+
+  useEffect(() => {
+    setDiscountedPax((d) => Math.min(d, travelers));
+  }, [travelers]);
 
   const updateTravelers = (next: number) => {
     const clamped = Math.max(1, Math.min(30, next));
@@ -495,7 +499,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
             <div className="mt-2.5 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setDiscountedPax((d) => Math.max(0, d - 1))}
+                onClick={() => setDiscountedPax(Math.max(0, safeDiscounted - 1))}
                 disabled={safeDiscounted <= 0}
                 aria-label="Decrease discounted passengers"
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-40"

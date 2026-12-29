@@ -86,11 +86,15 @@ function computeSettlements(
   let totalSpent = 0;
   expenses.forEach((exp) => {
     const validSplit = exp.splitAmong.filter((name) => name in balances);
-    if (validSplit.length === 0 || exp.amount <= 0) return;
-    totalSpent += exp.amount;
-    if (exp.paidBy in balances) {
-      balances[exp.paidBy] += exp.amount;
+    if (
+      validSplit.length === 0 ||
+      exp.amount <= 0 ||
+      !(exp.paidBy in balances)
+    ) {
+      return;
     }
+    totalSpent += exp.amount;
+    balances[exp.paidBy] += exp.amount;
     const share = exp.amount / validSplit.length;
     validSplit.forEach((person) => {
       balances[person] -= share;
@@ -197,11 +201,15 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   const [expSplitAmong, setExpSplitAmong] = useState<string[]>(travelers);
   const [copiedSummary, setCopiedSummary] = useState(false);
 
-  // Keep split selection & paidBy aligned when custom travelersCount changes
+  // Keep split selection & paidBy aligned ONLY when travelersCount changes
+  // (so renaming a traveler preserves custom split toggles!)
   useEffect(() => {
     setExpSplitAmong(travelers);
-    setExpPaidBy((curr) => (travelers.includes(curr) ? curr : travelers[0] || 'Traveler 1'));
-  }, [travelers]);
+    setExpPaidBy((curr) =>
+      travelers.includes(curr) ? curr : travelers[0] || 'Traveler 1'
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [travelersCount]);
 
   useEffect(() => {
     try {
@@ -248,24 +256,39 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
   const handleRenameTraveler = (idx: number, nextName: string) => {
     const oldName = travelers[idx];
-    const clean = nextName || `Traveler ${idx + 1}`;
+    // Prevent duplicate traveler keys by disambiguating only on commit/non-empty collision
+    const trimmed = nextName.trim();
+    const effective =
+      trimmed.length === 0
+        ? `Traveler ${idx + 1}`
+        : travelers.some((t, i) => i !== idx && t === trimmed)
+        ? `${trimmed} (${idx + 1})`
+        : trimmed;
+
     setStoredNames((prev) => {
       const copy = [...prev];
       while (copy.length < travelersCount) {
         copy.push(`Traveler ${copy.length + 1}`);
       }
-      copy[idx] = clean;
+      copy[idx] = nextName;
       return copy;
     });
-    setExpenses((prev) =>
-      prev.map((exp) => ({
-        ...exp,
-        paidBy: exp.paidBy === oldName ? clean : exp.paidBy,
-        splitAmong: exp.splitAmong.map((s) => (s === oldName ? clean : s)),
-      }))
-    );
-    if (expPaidBy === oldName) setExpPaidBy(clean);
-    setExpSplitAmong((prev) => prev.map((s) => (s === oldName ? clean : s)));
+
+    if (oldName !== effective) {
+      setExpenses((prev) =>
+        prev.map((exp) => ({
+          ...exp,
+          paidBy: exp.paidBy === oldName ? effective : exp.paidBy,
+          splitAmong: exp.splitAmong.map((s) =>
+            s === oldName ? effective : s
+          ),
+        }))
+      );
+      if (expPaidBy === oldName) setExpPaidBy(effective);
+      setExpSplitAmong((prev) =>
+        prev.map((s) => (s === oldName ? effective : s))
+      );
+    }
   };
 
   const addExpense = (e: React.FormEvent) => {
@@ -334,7 +357,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 <Waves className="h-3 w-3" />
                 {weather.source === 'open-meteo-live'
                   ? 'Live Open-Meteo Feed'
-                  : 'Jan 1–3, 2027 Outlook'}
+                  : `${formatTripRange(tripDates)} Outlook`}
               </span>
               <span className="text-[11px] text-slate-300">
                 Santa Fe (11.1536°N, 123.8090°E) • {weather.updatedAt}
@@ -785,8 +808,14 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 <input
                   key={idx}
                   type="text"
-                  value={name}
+                  value={storedNames[idx] ?? name}
+                  placeholder={`Traveler ${idx + 1}`}
                   onChange={(e) => handleRenameTraveler(idx, e.target.value)}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim()) {
+                      handleRenameTraveler(idx, `Traveler ${idx + 1}`);
+                    }
+                  }}
                   className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-sky-500 focus:outline-none"
                   aria-label={`Traveler ${idx + 1} name`}
                 />

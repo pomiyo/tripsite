@@ -45,7 +45,12 @@ import {
   isCustomPlanEmpty,
   makeStopUid,
 } from '../utils/customPlan';
-import { formatDayFull, formatDayShort, TripDates } from '../utils/dates';
+import {
+  formatDayFull,
+  formatDayShort,
+  formatTripRange,
+  TripDates,
+} from '../utils/dates';
 import { LeafletMap, MapStopMarker, RouteLineSpec } from './LeafletMap';
 import { PlaceDetailCard } from './PlaceDetailCard';
 
@@ -58,7 +63,6 @@ interface CustomItineraryBuilderProps {
   travelers: number;
   tripDates: TripDates;
   onChangeDayDate: (day: TripDay, iso: string) => void;
-  onSetStartDate: (startIso: string) => void;
   onSwitchToRecommended: () => void;
 }
 
@@ -332,8 +336,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             Build Your Custom Bantayan Plan
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            Customize stops across Jan 1–3, see live routes & fees for{' '}
-            <strong>{travelers} pax</strong>, and share one link with your group.
+            Customize stops across{' '}
+            <strong>{formatTripRange(tripDates)}</strong>, see live routes &
+            fees for <strong>{travelers} pax</strong>, and share one link with
+            your group.
           </p>
           <div className="mt-4 flex flex-col gap-2">
             <button
@@ -497,16 +503,30 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               </button>
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-sky-200/60 pt-1.5 text-[10px]">
-              <span className="font-semibold text-sky-900">
-                Day {activeDay} Date:
-              </span>
-              <input
-                type="date"
-                value={tripDates[activeDay]}
-                onChange={(e) => onChangeDayDate(activeDay, e.target.value)}
-                aria-label={`Day ${activeDay} date`}
-                className="rounded-lg border border-sky-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
-              />
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-sky-900">
+                  Day {activeDay} Date:
+                </span>
+                <input
+                  type="date"
+                  value={tripDates[activeDay]}
+                  onChange={(e) => onChangeDayDate(activeDay, e.target.value)}
+                  aria-label={`Day ${activeDay} date`}
+                  className="rounded-lg border border-sky-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+              {dayStops.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFitTrigger(`custom-${activeDay}-${Date.now()}`)
+                  }
+                  className="inline-flex items-center gap-1 font-bold text-sky-700 hover:underline"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Fit Route
+                </button>
+              )}
             </div>
           </div>
 

@@ -170,14 +170,24 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
   const [mapStyle, setMapStyle] = useState<MapStyleId>('modern');
 
-  const padTL: [number, number] = [
-    overlayPadding?.left ?? 40,
-    overlayPadding?.top ?? 56,
-  ];
-  const padBR: [number, number] = [
-    overlayPadding?.right ?? 40,
-    overlayPadding?.bottom ?? 100,
-  ];
+  const getEffectivePadding = (): {
+    tl: [number, number];
+    br: [number, number];
+  } => {
+    const map = mapRef.current;
+    const width = map ? map.getSize().x : window.innerWidth;
+    // Only apply desktop floating-panel padding on lg+ viewports (>= 1024px)
+    if (width < 1024) {
+      return {
+        tl: [28, 165],
+        br: [28, 185],
+      };
+    }
+    return {
+      tl: [overlayPadding?.left ?? 40, overlayPadding?.top ?? 56],
+      br: [overlayPadding?.right ?? 40, overlayPadding?.bottom ?? 100],
+    };
+  };
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -341,14 +351,16 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       markers.map((m) => [m.place.lat, m.place.lng] as [number, number])
     );
 
+    const { tl, br } = getEffectivePadding();
+
     if (markers.length === 1) {
       map.flyTo([markers[0].place.lat, markers[0].place.lng], 15, {
         duration: 0.7,
       });
     } else {
       map.fitBounds(bounds, {
-        paddingTopLeft: padTL,
-        paddingBottomRight: padBR,
+        paddingTopLeft: tl,
+        paddingBottomRight: br,
         maxZoom: 15,
         animate: true,
         duration: 0.7,
@@ -369,14 +381,16 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       ? markers.find((m) => m.place.id === originPlaceId)
       : null;
 
+    const { tl, br } = getEffectivePadding();
+
     if (origin && origin.place.id !== target.place.id) {
       const pairBounds = L.latLngBounds([
         [origin.place.lat, origin.place.lng],
         [target.place.lat, target.place.lng],
       ]);
       map.flyToBounds(pairBounds, {
-        paddingTopLeft: padTL,
-        paddingBottomRight: padBR,
+        paddingTopLeft: tl,
+        paddingBottomRight: br,
         maxZoom: 15,
         duration: 0.75,
       });
@@ -396,9 +410,9 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         aria-label="Interactive Bantayan Island Map"
       />
 
-      {/* Floating Map Layer Switcher (visible on desktop & mobile!) */}
+      {/* Floating Map Layer Switcher — positioned cleanly on mobile (above peek card) & desktop (top-right) */}
       {showStyleSwitcher && (
-        <div className="glass-dark absolute right-3 top-[168px] z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-slate-300 lg:right-4 lg:top-[72px]">
+        <div className="glass-dark absolute bottom-[174px] right-3 z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-slate-300 lg:bottom-auto lg:right-4 lg:top-[72px]">
           <Layers className="ml-1.5 h-3 w-3 text-cyan-300" />
           {(['modern', 'dark', 'satellite'] as MapStyleId[]).map((id) => (
             <button

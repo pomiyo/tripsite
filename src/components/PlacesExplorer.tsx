@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Camera,
@@ -65,6 +65,17 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
   }, [category, searchQuery]);
 
   const originPlace = PLACES_BY_ID[originPlaceId] ?? PLACES[0];
+
+  // Auto-sync selectedPlaceId when category/search filters out the previously selected spot
+  useEffect(() => {
+    if (
+      filteredPlaces.length > 0 &&
+      !filteredPlaces.some((p) => p.id === selectedPlaceId)
+    ) {
+      setSelectedPlaceId(filteredPlaces[0].id);
+    }
+  }, [filteredPlaces, selectedPlaceId]);
+
   const selectedPlace =
     PLACES_BY_ID[selectedPlaceId] ?? filteredPlaces[0] ?? PLACES[0];
 
@@ -488,6 +499,18 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
           })}
         </div>
       </div>
+
+      {/* MOBILE: FLOATING FIT ALL BUTTON (opposite Map Style Switcher) */}
+      {mobileView === 'map' && (
+        <button
+          type="button"
+          onClick={() => setFitTrigger((n) => n + 1)}
+          className="glass-dark absolute bottom-[174px] left-3 z-20 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-bold text-white lg:hidden"
+        >
+          <RotateCcw className="h-3 w-3 text-cyan-300" />
+          Fit All
+        </button>
+      )}
 
       {/* MOBILE: MAP VIEW FLOATING "PEEK & SNAP" SPOTLIGHT CARD */}
       {mobileView === 'map' && (

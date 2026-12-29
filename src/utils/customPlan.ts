@@ -409,12 +409,19 @@ export function estimateCustomPlanFees(
       const place = PLACES_BY_ID[stop.placeId];
       if (!spec || !place) return;
 
-      const groupMin = spec.perPaxMin * travelers + (spec.fixedGroupMin ?? 0);
-      const groupMax = spec.perPaxMax * travelers + (spec.fixedGroupMax ?? 0);
+      const boats =
+        stop.placeId === 'virgin-island' ? Math.ceil(travelers / 8) : 1;
+      const groupMin =
+        spec.perPaxMin * travelers + (spec.fixedGroupMin ?? 0) * boats;
+      const groupMax =
+        spec.perPaxMax * travelers + (spec.fixedGroupMax ?? 0) * boats;
       items.push({
         placeId: stop.placeId,
         name: place.name,
-        feeNote: spec.feeNote,
+        feeNote:
+          stop.placeId === 'virgin-island' && boats > 1
+            ? `₱250–₱350 entrance + ₱100 eco + ${boats}× private boats`
+            : spec.feeNote,
         perPaxMin: groupMin / travelers,
         perPaxMax: groupMax / travelers,
         groupMin,

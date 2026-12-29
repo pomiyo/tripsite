@@ -27,6 +27,7 @@ import {
 } from './services/weather';
 import { CustomPlan, TripDay, WeatherState } from './types';
 import {
+  buildShareableCustomPlanUrl,
   countCustomStops,
   createEmptyCustomPlan,
   CUSTOM_PLAN_STORAGE_KEY,
@@ -258,8 +259,18 @@ export const App: React.FC = () => {
   }, [activeTripDates]);
 
   useEffect(() => {
-    loadWeather();
-  }, [loadWeather]);
+    let cancelled = false;
+    setWeatherLoading(true);
+    fetchSantaFeWeather(activeTripDates).then((result) => {
+      if (!cancelled) {
+        setWeather(result);
+        setWeatherLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTripDates]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -288,7 +299,12 @@ export const App: React.FC = () => {
   };
 
   const handleShare = async () => {
-    const shareUrl = window.location.href;
+    const shareUrl =
+      activeTab === 'itinerary' &&
+      itineraryMode === 'custom' &&
+      customStopCount > 0
+        ? buildShareableCustomPlanUrl(activeCustomPlan, activeTripDates)
+        : window.location.href;
     const shareData = {
       title: `Bantayan Island Trip • ${formatTripRange(activeTripDates)} (${travelers} ${
         travelers === 1 ? 'Traveler' : 'Travelers'
@@ -454,7 +470,6 @@ export const App: React.FC = () => {
               travelers={travelers}
               tripDates={activeTripDates}
               onChangeDayDate={handleChangeDayDate}
-              onSetStartDate={handleSetStartDate}
             />
           )}
         </main>

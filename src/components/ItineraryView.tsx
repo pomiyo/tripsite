@@ -39,7 +39,6 @@ interface ItineraryViewProps {
   travelers: number;
   tripDates: TripDates;
   onChangeDayDate: (day: TripDay, iso: string) => void;
-  onSetStartDate: (startIso: string) => void;
 }
 
 const STORAGE_KEY = 'bantayan2027_visited_stops';
@@ -62,7 +61,6 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   travelers,
   tripDates,
   onChangeDayDate,
-  onSetStartDate,
 }) => {
   const [activeDayNum, setActiveDayNum] = useState<1 | 2 | 3>(1);
   const [selectedStopId, setSelectedStopId] = useState<string>(
@@ -155,7 +153,6 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         travelers={travelers}
         tripDates={tripDates}
         onChangeDayDate={onChangeDayDate}
-        onSetStartDate={onSetStartDate}
         onSwitchToRecommended={() => onChangeMode('recommended')}
       />
     );
