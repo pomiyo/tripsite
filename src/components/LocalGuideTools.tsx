@@ -30,6 +30,7 @@ import {
 } from '../data/guide';
 import { DailyWeather, SharedExpense, WeatherState } from '../types';
 import { formatTripRange, TripDates } from '../utils/dates';
+import { EmergencyContacts } from './EmergencyContacts';
 
 interface LocalGuideToolsProps {
   weather: WeatherState;
@@ -582,6 +583,9 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           </div>
         </section>
       </div>
+
+      {/* SECTION 2.5: Local Government & Emergency Hotlines (Bantayan & Cebu) */}
+      <EmergencyContacts />
 
       {/* SECTION 3: Interactive Group Tools (Packing Checklist + Expense Splitter) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
