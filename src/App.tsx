@@ -24,6 +24,7 @@ import {
 } from './services/weather';
 import { CustomPlan, TripDay, WeatherState } from './types';
 import {
+  countCustomStops,
   createEmptyCustomPlan,
   CUSTOM_PLAN_STORAGE_KEY,
   decodeCustomPlanFromHash,
@@ -40,31 +41,16 @@ const TABS: {
   shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'places', label: 'Places & Map', shortLabel: 'Places', icon: MapPin },
+  { id: 'places', label: 'Explore', shortLabel: 'Explore', icon: MapPin },
   {
     id: 'itinerary',
-    label: '3-Day Itinerary',
-    shortLabel: 'Itinerary',
+    label: 'Itinerary',
+    shortLabel: 'Plan',
     icon: CalendarDays,
   },
-  {
-    id: 'budget',
-    label: 'Budget & Fees',
-    shortLabel: 'Budget',
-    icon: Calculator,
-  },
-  {
-    id: 'scooters',
-    label: 'Motorcycle & Road Rules',
-    shortLabel: 'Scooters',
-    icon: Bike,
-  },
-  {
-    id: 'guide',
-    label: 'Local Guide & Tools',
-    shortLabel: 'Guide',
-    icon: Compass,
-  },
+  { id: 'budget', label: 'Budget', shortLabel: 'Budget', icon: Calculator },
+  { id: 'scooters', label: 'Scooters', shortLabel: 'Scooters', icon: Bike },
+  { id: 'guide', label: 'Guide', shortLabel: 'Guide', icon: Compass },
 ];
 
 function getInitialTab(): TabId {
@@ -130,6 +116,8 @@ export const App: React.FC = () => {
 
   const isViewingShared = sharedPlan !== null;
   const activeCustomPlan = sharedPlan ?? savedCustomPlan;
+  const customStopCount = countCustomStops(activeCustomPlan);
+  const isMapCanvasTab = activeTab === 'places' || activeTab === 'itinerary';
 
   const setTravelers = useCallback((next: number) => {
     const clamped = Math.max(1, Math.min(30, Math.round(next)));
@@ -148,9 +136,7 @@ export const App: React.FC = () => {
         CUSTOM_PLAN_STORAGE_KEY,
         JSON.stringify(savedCustomPlan)
       );
-    } catch {
-      // Ignore storage quota errors
-    }
+    } catch {}
   }, [savedCustomPlan]);
 
   const handleChangeCustomPlan = useCallback(
@@ -227,7 +213,9 @@ export const App: React.FC = () => {
     if (window.location.hash !== `#${tab}`) {
       window.history.replaceState(null, '', `#${tab}`);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (tab !== 'places' && tab !== 'itinerary') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleShare = async () => {
@@ -236,7 +224,7 @@ export const App: React.FC = () => {
       title: `Bantayan Island Trip • Jan 1–3, 2027 (${travelers} ${
         travelers === 1 ? 'Traveler' : 'Travelers'
       })`,
-      text: 'Interactive map, 3-day itinerary, custom planner, budget calculator & local tips for our Bantayan Island trip (Santa Fe & Bantayan Center).',
+      text: 'Interactive spatial map, 3-day itinerary, custom planner, budget calculator & local tips for Bantayan Island (Santa Fe & Bantayan Center).',
       url: shareUrl,
     };
 
@@ -247,9 +235,7 @@ export const App: React.FC = () => {
         setTimeout(() => setShareState('idle'), 2200);
         return;
       }
-    } catch {
-      // Fall back to clipboard copy if share sheet dismissed or unavailable
-    }
+    } catch {}
 
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -263,206 +249,200 @@ export const App: React.FC = () => {
   const day1Weather = weather.days[0];
 
   return (
-    <div className="flex min-h-screen flex-col text-slate-900">
-      {/* Modern Cool Deep-Ocean Header */}
-      <header className="relative overflow-hidden border-b border-slate-800/80 bg-gradient-to-br from-[#071324] via-[#0b2545] to-[#0f3d5e] text-white">
-        {/* Ambient modern glow orbs */}
-        <div
-          className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute left-1/3 -bottom-24 h-56 w-56 rounded-full bg-indigo-500/20 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -left-16 top-0 h-44 w-44 rounded-full bg-sky-400/15 blur-2xl"
-          aria-hidden="true"
-        />
-
-        <div className="relative mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-5">
-          <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-sky-200">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 text-cyan-200 backdrop-blur-sm">
-                  <Waves className="h-3 w-3 text-cyan-300" />
-                  Cebu City → Bantayan Island
+    <div
+      className={
+        isMapCanvasTab
+          ? 'relative h-dvh w-screen overflow-hidden'
+          : 'relative min-h-dvh w-full'
+      }
+    >
+      {/* FLOATING TOP SPATIAL HUD */}
+      <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:px-5">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2">
+          {/* Left Floating Brand Pill */}
+          <div className="glass-dark pointer-events-auto flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-3.5 text-white">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 shadow-sm shadow-cyan-400/30">
+              <Waves className="h-4 w-4 stroke-[2.4]" />
+            </div>
+            <div className="leading-none">
+              <p className="font-display text-xs font-bold tracking-tight text-white sm:text-sm">
+                Bantayan{' '}
+                <span className="bg-gradient-to-r from-cyan-300 to-sky-300 bg-clip-text text-transparent">
+                  ’27
                 </span>
-                <span className="text-slate-500">•</span>
-                <span className="text-slate-300">Santa Fe & Bantayan Center</span>
-              </div>
-
-              <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-white sm:text-2xl md:text-[27px]">
-                Bantayan Island Trip{' '}
-                <span className="bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-200 bg-clip-text font-semibold text-transparent">
-                  • Jan 1–3, 2027
-                </span>
-              </h1>
+              </p>
+              <p className="mt-0.5 hidden text-[10px] font-medium text-slate-300 sm:block">
+                Jan 1–3 • Santa Fe & Bantayan
+              </p>
             </div>
 
-            {/* Right Controls: Custom Traveler Stepper + Weather + Share */}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Interactive Custom Travelers Counter */}
-              <div
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 backdrop-blur-md"
-                title="Adjust number of travelers (updates Budget, Custom Itinerary & Expense Splitter)"
-              >
-                <Users className="h-3.5 w-3.5 text-cyan-300" />
-                <button
-                  type="button"
-                  onClick={() => setTravelers(travelers - 1)}
-                  disabled={travelers <= 1}
-                  aria-label="Decrease total travelers"
-                  className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-35"
-                >
-                  <Minus className="h-3 w-3" />
-                </button>
-                <input
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={travelers}
-                  onChange={(e) => {
-                    const val = parseInt(e.target.value, 10);
-                    if (!Number.isNaN(val)) setTravelers(val);
-                  }}
-                  aria-label="Number of travelers"
-                  className="w-8 bg-transparent text-center text-xs font-bold text-white outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setTravelers(travelers + 1)}
-                  disabled={travelers >= 30}
-                  aria-label="Increase total travelers"
-                  className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-35"
-                >
-                  <Plus className="h-3 w-3" />
-                </button>
-                <span className="pr-0.5 text-[11px] font-medium text-sky-100">
-                  {travelers === 1 ? 'Pax' : 'Travelers'}
-                </span>
-              </div>
-
-              {/* Mini Weather Chip -> links to Guide tab */}
-              {day1Weather && (
-                <button
-                  type="button"
-                  onClick={() => selectTab('guide')}
-                  className="hidden items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-sky-100 backdrop-blur-md transition hover:bg-white/20 lg:inline-flex"
-                  title="View Jan 1–3 Weather & Sea Outlook"
-                >
-                  <Sun className="h-3.5 w-3.5 text-cyan-300" />
-                  <span>
-                    Jan 1–3: {day1Weather.tempMin}–{day1Weather.tempMax}°C
-                  </span>
-                </button>
-              )}
-
-              {/* Share Link Button */}
+            {day1Weather && (
               <button
                 type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-sm shadow-cyan-500/25 transition hover:from-cyan-300 hover:to-sky-300 active:scale-[0.98]"
+                onClick={() => selectTab('guide')}
+                className="ml-1 hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-white/20 md:inline-flex"
+                title="View Jan 1–3 Weather & Sea Outlook"
               >
-                {shareState !== 'idle' ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-slate-950" />
-                    {shareState === 'shared' ? 'Shared!' : 'Link Copied!'}
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="h-3.5 w-3.5" />
-                    Share Link
-                  </>
-                )}
+                <Sun className="h-3 w-3 text-cyan-300" />
+                {day1Weather.tempMin}–{day1Weather.tempMax}°C
               </button>
+            )}
+          </div>
+
+          {/* Right Floating Utility Cluster: Travelers Stepper + Share */}
+          <div className="pointer-events-auto flex items-center gap-2">
+            {/* Custom Travelers Pill */}
+            <div
+              className="glass-dark inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-white"
+              title="Custom number of travelers (syncs across Budget, Custom Itinerary & Expense Splitter)"
+            >
+              <Users className="ml-1 h-3.5 w-3.5 text-cyan-300" />
+              <button
+                type="button"
+                onClick={() => setTravelers(travelers - 1)}
+                disabled={travelers <= 1}
+                aria-label="Decrease total travelers"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-35"
+              >
+                <Minus className="h-3 w-3" />
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={travelers}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (!Number.isNaN(val)) setTravelers(val);
+                }}
+                aria-label="Number of travelers"
+                className="w-7 bg-transparent text-center text-xs font-bold tabular-nums text-white outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <button
+                type="button"
+                onClick={() => setTravelers(travelers + 1)}
+                disabled={travelers >= 30}
+                aria-label="Increase total travelers"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-35"
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+              <span className="hidden pr-1.5 text-[11px] font-medium text-slate-300 sm:inline">
+                pax
+              </span>
             </div>
+
+            {/* Glowing Share Button */}
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-sky-400 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:from-cyan-300 hover:to-sky-300 active:scale-95"
+            >
+              {shareState !== 'idle' ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">
+                    {shareState === 'shared' ? 'Shared!' : 'Copied!'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Share</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Glassmorphic Sticky 5-Tab Navigation Bar */}
+      {/* MAIN WORKSPACE */}
+      {isMapCanvasTab ? (
+        <main className="h-full w-full">
+          {activeTab === 'places' && (
+            <PlacesExplorer
+              customPlan={activeCustomPlan}
+              onTogglePlaceInDay={handleTogglePlaceInDay}
+            />
+          )}
+          {activeTab === 'itinerary' && (
+            <ItineraryView
+              mode={itineraryMode}
+              onChangeMode={setItineraryMode}
+              customPlan={activeCustomPlan}
+              onChangeCustomPlan={handleChangeCustomPlan}
+              isViewingShared={isViewingShared}
+              onSaveSharedToDevice={handleSaveSharedToDevice}
+              onDismissShared={handleDismissShared}
+              travelers={travelers}
+            />
+          )}
+        </main>
+      ) : (
+        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-20 sm:px-6 sm:pt-22 animate-panel">
+          {activeTab === 'budget' && (
+            <BudgetCalculator
+              travelers={travelers}
+              onChangeTravelers={setTravelers}
+            />
+          )}
+          {activeTab === 'scooters' && <MotorcycleGuide />}
+          {activeTab === 'guide' && (
+            <LocalGuideTools
+              weather={weather}
+              weatherLoading={weatherLoading}
+              onRefreshWeather={loadWeather}
+              travelersCount={travelers}
+            />
+          )}
+
+          {/* Minimal Bento Footer */}
+          <footer className="mt-10 pb-2 text-center text-[11px] text-slate-400">
+            Bantayan Island Spatial Guide • Fri, Jan 1 – Sun, Jan 3, 2027 •{' '}
+            {travelers} {travelers === 1 ? 'Traveler' : 'Travelers'} •
+            OpenStreetMap + Open-Meteo
+          </footer>
+        </main>
+      )}
+
+      {/* FLOATING OS-STYLE BOTTOM NAVIGATION DOCK */}
       <nav
-        aria-label="Trip sections"
-        className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl"
+        aria-label="Primary navigation"
+        className="fixed bottom-3.5 left-1/2 z-40 max-w-[95vw] -translate-x-1/2"
       >
-        <div className="mx-auto max-w-7xl px-2 sm:px-6">
-          <div className="grid grid-cols-5 gap-1 py-2 sm:flex sm:items-center sm:gap-2 sm:overflow-x-auto coastal-scroll">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => selectTab(tab.id)}
-                  className={`flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[10px] font-semibold transition sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-xs ${
+        <div className="glass-dark flex items-center gap-1 rounded-full p-1.5">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => selectTab(tab.id)}
+                className={`relative flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-all duration-200 sm:px-4 ${
+                  isActive
+                    ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 shadow-md shadow-cyan-400/25'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span
+                  className={
                     isActive
-                      ? 'bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-sm shadow-sky-600/25'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-                  }`}
+                      ? 'inline text-[11px] font-bold sm:text-xs'
+                      : 'hidden text-xs sm:inline'
+                  }
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="sm:hidden">{tab.shortLabel}</span>
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+                  {tab.label}
+                </span>
+                {tab.id === 'itinerary' && customStopCount > 0 && !isActive && (
+                  <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                )}
+              </button>
+            );
+          })}
         </div>
       </nav>
-
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
-        {activeTab === 'places' && (
-          <PlacesExplorer
-            customPlan={activeCustomPlan}
-            onTogglePlaceInDay={handleTogglePlaceInDay}
-          />
-        )}
-        {activeTab === 'itinerary' && (
-          <ItineraryView
-            mode={itineraryMode}
-            onChangeMode={setItineraryMode}
-            customPlan={activeCustomPlan}
-            onChangeCustomPlan={handleChangeCustomPlan}
-            isViewingShared={isViewingShared}
-            onSaveSharedToDevice={handleSaveSharedToDevice}
-            onDismissShared={handleDismissShared}
-            travelers={travelers}
-          />
-        )}
-        {activeTab === 'budget' && (
-          <BudgetCalculator
-            travelers={travelers}
-            onChangeTravelers={setTravelers}
-          />
-        )}
-        {activeTab === 'scooters' && <MotorcycleGuide />}
-        {activeTab === 'guide' && (
-          <LocalGuideTools
-            weather={weather}
-            weatherLoading={weatherLoading}
-            onRefreshWeather={loadWeather}
-            travelersCount={travelers}
-          />
-        )}
-      </main>
-
-      {/* Modern Subtle Footer */}
-      <footer className="mt-8 border-t border-slate-200/80 bg-white/75 py-5 text-center text-xs text-slate-500 backdrop-blur-sm">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <p className="font-semibold text-slate-700">
-            Bantayan Island Group Guide • Fri, Jan 1 – Sun, Jan 3, 2027 •{' '}
-            {travelers} {travelers === 1 ? 'Traveler' : 'Travelers'} (Santa Fe &
-            Bantayan Center)
-          </p>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Maps by OpenStreetMap & Leaflet • Weather by Open-Meteo • Custom
-            Plan, Checklist & Expense Splitter saved locally in your browser.
-          </p>
-        </div>
-      </footer>
     </div>
   );
 };

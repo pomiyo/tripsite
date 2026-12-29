@@ -119,30 +119,62 @@ export const MotorcycleGuide: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* SECTION 1: First-Timer's Step-by-Step Motorcycle Rental Guide */}
-      <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-600/15">
-              <Bike className="h-3.5 w-3.5" />
-              Santa Fe & Bantayan Center Riding Guide
-            </div>
-            <h2 className="mt-1.5 font-display text-2xl font-semibold text-slate-900">
-              First-Timer’s Step-by-Step Motorcycle Rental Guide
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Renting 3 scooters (2 riders per bike) is one of the easiest, most
-              flexible ways for 6 travelers to hop between Santa Fe beaches,
-              Omagieca Mangrove, and Bantayan Center.
-            </p>
+    <div className="space-y-5">
+      {/* BENTO HERO HEADER: Dark Rider Essentials Spotlight + Quick Rates */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="rounded-3xl bg-gradient-to-br from-[#071324] via-[#0b2545] to-[#0f3d5e] p-6 text-white shadow-xl shadow-slate-900/15 lg:col-span-8">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+            <Bike className="h-3.5 w-3.5" />
+            Santa Fe & Bantayan Center Riding Guide
           </div>
-          <span className="self-start rounded-2xl bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 ring-1 ring-amber-200/80 sm:self-auto">
-            Standard 125cc: ₱300–₱400 / 24 hrs
+          <h2 className="mt-2 font-display text-2xl font-bold text-white sm:text-3xl">
+            First-Timer’s Motorcycle Rental & Road Rules
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:text-sm">
+            Scooters are the fastest way to hop between Santa Fe beaches, The
+            Ruins, Sandira, Omagieca Mangrove, and Bantayan Center. Check the
+            enforcement rules & pre-ride inspection below before rolling out.
+          </p>
+        </div>
+
+        <div className="bento-card flex flex-col justify-between gap-3 rounded-3xl p-5 lg:col-span-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600">
+            Quick Scooter Snapshot
+          </p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/80">
+              <p className="text-[10px] font-semibold text-slate-500">125cc Rate</p>
+              <p className="mt-0.5 font-display text-lg font-bold text-slate-900">
+                ₱300–400
+              </p>
+              <p className="text-[10px] text-slate-400">per 24 hrs</p>
+            </div>
+            <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/80">
+              <p className="text-[10px] font-semibold text-slate-500">License</p>
+              <p className="mt-0.5 font-display text-lg font-bold text-sky-700">
+                Code A/A1
+              </p>
+              <p className="text-[10px] text-slate-400">2x ICC helmets</p>
+            </div>
+          </div>
+          <p className="text-[11px] font-medium text-slate-500">
+            NMAX / Fazzio: <strong className="text-slate-800">₱650–₱750/day</strong> • Fuel excluded.
+          </p>
+        </div>
+      </div>
+
+      {/* SECTION 1: First-Timer's Step-by-Step Motorcycle Rental Guide */}
+      <section className="bento-card rounded-3xl p-5 sm:p-6">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="font-display text-xl font-bold text-slate-900">
+            4-Step Rental Breakdown
+          </h3>
+          <span className="text-xs font-semibold text-sky-700">
+            Leave a secondary ID — always carry your driver’s license
           </span>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {/* Step 1: Where to Rent */}
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
             <div className="flex items-center gap-2.5">
