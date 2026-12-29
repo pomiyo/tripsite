@@ -521,7 +521,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* MOBILE LIST OVERLAY */}
       {mobileView === 'list' && (
-        <div className="studio-canvas absolute inset-0 z-10 overflow-y-auto px-3 pb-28 pt-[190px] lg:hidden coastal-scroll">
+        <div className="studio-canvas absolute inset-0 z-10 h-full overflow-y-auto overscroll-y-contain touch-pan-y px-3 pb-32 pt-[190px] lg:hidden coastal-scroll">
           <div className="rounded-2xl border border-black/8 bg-white p-4">
             {timelineContent}
           </div>

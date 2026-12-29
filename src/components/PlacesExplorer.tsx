@@ -601,7 +601,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
 
       {/* MOBILE: FULL-SCREEN LIST OVERLAY */}
       {mobileView === 'list' && (
-        <div className="studio-canvas absolute inset-0 z-10 overflow-y-auto px-3 pb-28 pt-[152px] lg:hidden coastal-scroll">
+        <div className="studio-canvas absolute inset-0 z-10 h-full overflow-y-auto overscroll-y-contain touch-pan-y px-3 pb-32 pt-[152px] lg:hidden coastal-scroll">
           <div className="overflow-hidden rounded-2xl border border-black/8 bg-white divide-y divide-black/7">
             {filteredPlaces.map((place, idx) => {
               const est = estimateTravelBetween(originPlace, place);
