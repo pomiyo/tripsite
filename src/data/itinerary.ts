@@ -5,30 +5,30 @@ export const ITINERARY_DAYS: DayPlan[] = [
     day: 1,
     subtitle: 'Arrival & Santa Fe Beachfront',
     transitBanner: {
-      title: 'Morning Transit: Cebu City → Santa Fe Port',
-      time: '5:15 AM – ~1:30 PM',
+      title: 'Booked Outbound: Hagnaya Port → Santa Fe Terminal Port',
+      time: 'Jan 1 · Ferry 12:30 PM – 2:00 PM (14:00)',
       steps: [
-        '5:15 AM — Board Ceres Aircon bus at Ayala Malls Gatewalk Terminal (Mandaue) bound for Hagnaya Port (~3.5–4 hrs).',
-        '~9:00–9:30 AM — Arrive Hagnaya Port, buy Super Shuttle Ferry / Island Shipping tickets & pay port terminal fee (Jan 1 first Super Shuttle trip is 8:00 AM; Aznar Kawit has NO trips on Jan 1).',
-        '~10:00–11:30 AM — Ferry crossing to Santa Fe Port (~1 hr 15 min) + ₱30/pax arrival eco fee + tricycle to Santa Fe resort & check-in/lunch.',
+        '~7:00–7:30 AM — Board Ceres Aircon bus at Ayala Malls Gatewalk Terminal (Mandaue) bound for Hagnaya Port (~3.5–4 hrs; aircon buses run from 5:15 AM).',
+        '~11:00–11:30 AM — Arrive Hagnaya Port with buffer for ticket check-in, port terminal fee & boarding gate before departure.',
+        '12:30 PM – 2:00 PM (14:00) [BOOKED] — Ferry crossing from Hagnaya Port arriving Santa Fe Terminal Port at 2:00 PM, then pay ₱30/pax arrival eco fee + tricycle to Santa Fe resort & check-in.',
       ],
       alert:
-        'Confirm bus bay on Dec 31 (Jan 1–2 Gatewalk/CNBT transition) and allow buffer for Hagnaya high-tide loading pauses.',
+        'Booked Jan 1 ferry departs 12:30 PM sharp from Hagnaya Port (ETA 2:00 PM Santa Fe). Confirm Ceres bus bay on Dec 31 and allow buffer for Hagnaya high-tide loading pauses.',
     },
     stops: [
       {
         id: 'd1-kota',
         placeId: 'kota-beach',
         order: 1,
-        timeRange: '2:30 PM – 5:30 PM',
+        timeRange: '3:00 PM – 5:45 PM',
         title: 'Kota Beach',
         activity:
-          'First dip in the turquoise shallows, sandbar photos, sunset hangout, and lock in your Day 2 private Virgin Island boat for 6.',
+          'After 2:00 PM arrival at Santa Fe Terminal Port and quick resort check-in, head to Kota Beach for your first dip, sandbar sunset photos, and to lock in your Day 2 private Virgin Island boat for 6.',
         legFromPrev: {
           distanceText: 'Walk from Santa Fe resort',
           durationText: '5–10 min',
           mode: 'walk',
-          note: 'Drop bags & settle into Santa Fe proper first',
+          note: 'Drop bags & freshen up after 2:00 PM Santa Fe Port arrival',
         },
         tip: 'Confirm 8:00 AM boat pickup, life vests for all 6, and total boat price (₱1,500–₱2,000 RT) before dusk.',
       },

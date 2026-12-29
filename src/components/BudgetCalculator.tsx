@@ -258,8 +258,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
             : 'Super Shuttle Ferry (Round-Trip)',
         sublabel:
           ferryOption === 'island'
-            ? '₱760 RT (₱380/way) · Hagnaya ↔ Santa Fe'
-            : '₱784 RT (₱392/way) · Jan 1 first trip 8:00 AM',
+            ? '₱760 RT (₱380/way) · Booked Jan 1: 12:30 PM Hagnaya → 2:00 PM Santa Fe'
+            : '₱784 RT (₱392/way) · Booked Jan 1: 12:30 PM Hagnaya → 2:00 PM Santa Fe',
         icon: Ship,
         groupMin: ferryGroup,
         groupMax: ferryGroup,

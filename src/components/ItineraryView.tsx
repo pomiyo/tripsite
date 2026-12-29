@@ -507,7 +507,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       )}
 
       {/* MOBILE FLOATING TOP CONTROLS */}
-      <div className="pointer-events-none fixed inset-x-3 top-[66px] z-20 space-y-2 lg:hidden">
+      <div className="safe-subbar-top pointer-events-none fixed inset-x-3 z-20 space-y-2 lg:hidden">
         <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-xl p-1.5">
           <div className="flex-1">{modeSwitcherBar}</div>
           <button
@@ -542,7 +542,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* MOBILE LIST VIEW — Native Document Flow (100% reliable in iOS Safari & Messenger WKWebView) */}
       {mobileView === 'list' && (
-        <div className="relative z-10 min-h-dvh px-3 pb-32 pt-[190px] lg:hidden">
+        <div className="safe-list-itinerary relative z-10 min-h-dvh px-3 lg:hidden">
           <div className="editorial-sheet rounded-2xl p-4">
             {timelineContent}
           </div>
@@ -551,7 +551,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
       {/* MOBILE MAP PEEK CARD */}
       {mobileView === 'map' && (
-        <div className="pointer-events-none absolute inset-x-3 bottom-[78px] z-20 lg:hidden">
+        <div className="safe-peek-bottom pointer-events-none absolute inset-x-3 z-20 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileSheetOpen(true)}

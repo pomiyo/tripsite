@@ -1342,6 +1342,25 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
           </h2>
 
           <div className="mt-5 space-y-4 text-xs leading-relaxed text-[#3E434B]">
+            {/* Confirmed Booked Outbound Ferry Card */}
+            <div className="rounded-xl border border-black/15 bg-[#ECD06F]/30 px-3.5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#000000]">
+                  <Ship className="h-3.5 w-3.5" />
+                  Booked Outbound Ferry — Jan 1
+                </span>
+                <span className="font-mono-num rounded bg-[#000000] px-2 py-0.5 text-[10.5px] font-semibold text-[#ECD06F]">
+                  12:30 PM → 2:00 PM (14:00)
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11.5px] text-[#000000]">
+                <strong>Hagnaya Port</strong> (12:30 PM) →{' '}
+                <strong>Santa Fe Terminal Port</strong> (14:00 / 2:00 PM). Target
+                the <strong>7:00–7:30 AM</strong> Ceres bus from Gatewalk to
+                arrive at Hagnaya Port by 11:00–11:30 AM for smooth check-in.
+              </p>
+            </div>
+
             <div className="border-l-[3px] border-[#000000] pl-3.5">
               <p className="font-semibold text-[#000000]">
                 1. Ayala Malls Gatewalk Terminal (Mandaue)

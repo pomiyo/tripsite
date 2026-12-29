@@ -398,8 +398,8 @@ export const App: React.FC = () => {
           <div className="blur-orb-coral absolute -bottom-24 -right-16 h-[340px] w-[340px] rounded-full opacity-70" />
         </div>
       )}
-      {/* FLOATING TOP SPATIAL HUD (Preserved) */}
-      <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:px-5">
+      {/* FLOATING TOP SPATIAL HUD (iPhone Dynamic Island & safe-area aware) */}
+      <header className="safe-hud-top pointer-events-none fixed inset-x-0 z-40 px-3 sm:px-5">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2">
           {/* Left Floating Brand Pill + Clickable Custom Dates Chip */}
           <div className="glass-dark pointer-events-auto flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-2 text-white sm:gap-2.5 sm:pl-2 sm:pr-3.5">
@@ -569,7 +569,7 @@ export const App: React.FC = () => {
           )}
         </main>
       ) : (
-        <main className="mx-auto w-full max-w-[1160px] px-4 pb-32 pt-24 sm:px-8 sm:pt-26 animate-panel">
+        <main className="safe-main-pad mx-auto w-full max-w-[1160px] px-4 sm:px-8 animate-panel">
           {activeTab === 'budget' && (
             <BudgetCalculator
               travelers={travelers}
@@ -731,10 +731,10 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* FLOATING OS-STYLE BOTTOM NAVIGATION DOCK (Preserved) */}
+      {/* FLOATING OS-STYLE BOTTOM NAVIGATION DOCK (safe-area aware) */}
       <nav
         aria-label="Primary navigation"
-        className="fixed bottom-3.5 left-1/2 z-40 max-w-[95vw] -translate-x-1/2"
+        className="safe-hud-bottom fixed left-1/2 z-40 max-w-[95vw] -translate-x-1/2"
       >
         <div className="glass-dark flex items-center gap-1 rounded-full p-1.5">
           {TABS.map((tab) => {

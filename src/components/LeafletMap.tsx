@@ -533,7 +533,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         <div
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          className="absolute bottom-[174px] right-3 z-[400] flex items-center gap-1.5 lg:bottom-auto lg:right-4 lg:top-[72px]"
+          className="safe-mapctrl-bottom absolute right-3 z-[400] flex items-center gap-1.5 lg:bottom-auto lg:right-4 lg:top-[72px]"
         >
           <button
             type="button"

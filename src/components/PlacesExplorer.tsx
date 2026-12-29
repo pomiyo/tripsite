@@ -451,7 +451,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
       )}
 
       {/* MOBILE: FLOATING TOP SEARCH + CATEGORY BAR */}
-      <div className="pointer-events-none fixed inset-x-3 top-[66px] z-20 space-y-2 lg:hidden">
+      <div className="safe-subbar-top pointer-events-none fixed inset-x-3 z-20 space-y-2 lg:hidden">
         <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-xl p-1.5">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8F98]" />
@@ -526,7 +526,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
         <button
           type="button"
           onClick={() => setFitTrigger((n) => n + 1)}
-          className="glass-dark absolute bottom-[174px] left-3 z-20 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-semibold text-white lg:hidden"
+          className="glass-dark safe-mapctrl-bottom absolute left-3 z-20 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-semibold text-white lg:hidden"
         >
           <RotateCcw className="h-3 w-3 text-cyan-300" />
           Fit All
@@ -535,7 +535,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
 
       {/* MOBILE: MAP VIEW PEEK CARD */}
       {mobileView === 'map' && (
-        <div className="pointer-events-none absolute inset-x-3 bottom-[78px] z-20 lg:hidden">
+        <div className="safe-peek-bottom pointer-events-none absolute inset-x-3 z-20 lg:hidden">
           <div
             role="button"
             tabIndex={0}
@@ -618,7 +618,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
 
       {/* MOBILE: FULL-SCREEN LIST VIEW — Native Document Flow */}
       {mobileView === 'list' && (
-        <div className="relative z-10 min-h-dvh px-3 pb-32 pt-[152px] lg:hidden">
+        <div className="safe-list-explore relative z-10 min-h-dvh px-3 lg:hidden">
           <div className="editorial-sheet overflow-hidden rounded-2xl divide-y divide-black/7">
             {filteredPlaces.map((place, idx) => {
               const est = estimateTravelBetween(originPlace, place);

@@ -18,6 +18,8 @@
     --ink-secondary: #4a4a4a;
     --ink-muted: #76736c;
     --hairline: rgba(0, 0, 0, 0.1);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   html {
@@ -76,6 +78,47 @@
     background: linear-gradient(90deg, transparent, #ecd06f, #ff9398, transparent);
     filter: blur(0.4px);
     opacity: 0.9;
+  }
+
+  /* iPhone Dynamic Island & Safe-Area Aware Positioning (leaves desktop 0px unchanged) */
+  .safe-hud-top {
+    top: calc(var(--safe-top) + 12px);
+  }
+
+  .safe-hud-bottom {
+    bottom: calc(var(--safe-bottom) + 14px);
+  }
+
+  .safe-subbar-top {
+    top: calc(var(--safe-top) + 66px);
+  }
+
+  .safe-main-pad {
+    padding-top: calc(var(--safe-top) + 88px);
+    padding-bottom: calc(var(--safe-bottom) + 128px);
+  }
+
+  .safe-list-itinerary {
+    padding-top: calc(var(--safe-top) + 190px);
+    padding-bottom: calc(var(--safe-bottom) + 128px);
+  }
+
+  .safe-list-custom {
+    padding-top: calc(var(--safe-top) + 124px);
+    padding-bottom: calc(var(--safe-bottom) + 128px);
+  }
+
+  .safe-list-explore {
+    padding-top: calc(var(--safe-top) + 152px);
+    padding-bottom: calc(var(--safe-bottom) + 128px);
+  }
+
+  .safe-peek-bottom {
+    bottom: calc(var(--safe-bottom) + 78px);
+  }
+
+  .safe-mapctrl-bottom {
+    bottom: calc(var(--safe-bottom) + 174px);
   }
 }
 
