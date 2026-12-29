@@ -393,6 +393,7 @@ export const App: React.FC = () => {
               weatherLoading={weatherLoading}
               onRefreshWeather={loadWeather}
               travelersCount={travelers}
+              onChangeTravelers={setTravelers}
             />
           )}
 
