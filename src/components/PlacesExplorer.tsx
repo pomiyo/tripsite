@@ -532,6 +532,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br ${selectedPhoto.fallbackGradient}`}
             >
               <img
+                key={selectedPlace.id}
                 src={selectedPhoto.url}
                 alt={selectedPlace.name}
                 onError={(e) => {

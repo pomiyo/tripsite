@@ -42,18 +42,85 @@ interface BudgetCalculatorProps {
   onChangeTravelers: (count: number) => void;
 }
 
+const BUDGET_PREFS_STORAGE_KEY = 'bantayan2027_budget_prefs_v1';
+
+interface SavedBudgetPrefs {
+  tier: Tier;
+  discountedPax: number;
+  busOption: BusOption;
+  ferryOption: FerryOption;
+  scooterCount: number;
+  scooterDays: number;
+  scooterRate: number;
+  replaceTourTrikes: boolean;
+}
+
+function loadBudgetPrefs(): SavedBudgetPrefs {
+  try {
+    const raw = localStorage.getItem(BUDGET_PREFS_STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        tier: p.tier === 'midrange' ? 'midrange' : 'budget',
+        discountedPax:
+          typeof p.discountedPax === 'number' && p.discountedPax >= 0
+            ? Math.min(30, Math.round(p.discountedPax))
+            : 0,
+        busOption: p.busOption === 'non-ac' ? 'non-ac' : 'aircon',
+        ferryOption: p.ferryOption === 'island' ? 'island' : 'supershuttle',
+        scooterCount:
+          typeof p.scooterCount === 'number'
+            ? Math.max(0, Math.min(10, Math.round(p.scooterCount)))
+            : 3,
+        scooterDays:
+          typeof p.scooterDays === 'number'
+            ? Math.max(1, Math.min(5, Math.round(p.scooterDays)))
+            : 2,
+        scooterRate:
+          typeof p.scooterRate === 'number'
+            ? Math.max(0, Math.min(2000, Math.round(p.scooterRate)))
+            : 350,
+        replaceTourTrikes: Boolean(p.replaceTourTrikes),
+      };
+    }
+  } catch {}
+  return {
+    tier: 'budget',
+    discountedPax: 0,
+    busOption: 'aircon',
+    ferryOption: 'supershuttle',
+    scooterCount: 3,
+    scooterDays: 2,
+    scooterRate: 350,
+    replaceTourTrikes: false,
+  };
+}
+
 export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
   travelers,
   onChangeTravelers,
 }) => {
-  const [tier, setTier] = useState<Tier>('budget');
-  const [discountedPax, setDiscountedPax] = useState<number>(0);
-  const [busOption, setBusOption] = useState<BusOption>('aircon');
-  const [ferryOption, setFerryOption] = useState<FerryOption>('supershuttle');
-  const [scooterCount, setScooterCount] = useState<number>(3);
-  const [scooterDays, setScooterDays] = useState<number>(2);
-  const [scooterRate, setScooterRate] = useState<number>(350);
-  const [replaceTourTrikes, setReplaceTourTrikes] = useState<boolean>(false);
+  const [initialPrefs] = useState<SavedBudgetPrefs>(loadBudgetPrefs);
+  const [tier, setTier] = useState<Tier>(initialPrefs.tier);
+  const [discountedPax, setDiscountedPax] = useState<number>(
+    initialPrefs.discountedPax
+  );
+  const [busOption, setBusOption] = useState<BusOption>(initialPrefs.busOption);
+  const [ferryOption, setFerryOption] = useState<FerryOption>(
+    initialPrefs.ferryOption
+  );
+  const [scooterCount, setScooterCount] = useState<number>(
+    initialPrefs.scooterCount
+  );
+  const [scooterDays, setScooterDays] = useState<number>(
+    initialPrefs.scooterDays
+  );
+  const [scooterRate, setScooterRate] = useState<number>(
+    initialPrefs.scooterRate
+  );
+  const [replaceTourTrikes, setReplaceTourTrikes] = useState<boolean>(
+    initialPrefs.replaceTourTrikes
+  );
 
   const safeDiscounted = Math.min(discountedPax, travelers);
   const regularPax = travelers - safeDiscounted;
@@ -61,6 +128,33 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
   useEffect(() => {
     setDiscountedPax((d) => Math.min(d, travelers));
   }, [travelers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        BUDGET_PREFS_STORAGE_KEY,
+        JSON.stringify({
+          tier,
+          discountedPax: safeDiscounted,
+          busOption,
+          ferryOption,
+          scooterCount,
+          scooterDays,
+          scooterRate,
+          replaceTourTrikes,
+        })
+      );
+    } catch {}
+  }, [
+    tier,
+    safeDiscounted,
+    busOption,
+    ferryOption,
+    scooterCount,
+    scooterDays,
+    scooterRate,
+    replaceTourTrikes,
+  ]);
 
   const updateTravelers = (next: number) => {
     const clamped = Math.max(1, Math.min(30, next));
@@ -456,6 +550,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
                     min={1}
                     max={30}
                     value={travelers}
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => {
                       const v = parseInt(e.target.value, 10);
                       if (!Number.isNaN(v)) updateTravelers(v);

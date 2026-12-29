@@ -165,6 +165,20 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
   useEffect(() => {
     refreshOfflineStatus();
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
+    const onController = () => {
+      refreshOfflineStatus();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onController);
+    navigator.serviceWorker.ready.then(onController).catch(() => {});
+    return () => {
+      navigator.serviceWorker.removeEventListener(
+        'controllerchange',
+        onController
+      );
+    };
   }, [refreshOfflineStatus]);
 
   const handleDownloadOfflineMap = async () => {
@@ -211,8 +225,15 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
   const travelers = useMemo(() => {
     const list: string[] = [];
+    const used = new Set<string>();
     for (let i = 0; i < travelersCount; i++) {
-      list.push(storedNames[i] || `Traveler ${i + 1}`);
+      const raw = (storedNames[i] ?? '').trim();
+      let candidate = raw || `Traveler ${i + 1}`;
+      if (used.has(candidate)) {
+        candidate = `${candidate} (${i + 1})`;
+      }
+      used.add(candidate);
+      list.push(candidate);
     }
     return list;
   }, [storedNames, travelersCount]);
@@ -301,10 +322,11 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   const handleRenameTraveler = (idx: number, nextName: string) => {
     const oldName = travelers[idx];
     const trimmed = nextName.trim();
+    const otherNames = travelers.filter((_, i) => i !== idx);
     const effective =
       trimmed.length === 0
         ? `Traveler ${idx + 1}`
-        : travelers.some((t, i) => i !== idx && t === trimmed)
+        : otherNames.includes(trimmed)
         ? `${trimmed} (${idx + 1})`
         : trimmed;
 

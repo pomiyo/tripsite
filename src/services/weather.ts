@@ -66,9 +66,6 @@ export function buildFallbackWeather(
   };
 }
 
-export const FALLBACK_JAN_2027_WEATHER: WeatherState =
-  buildFallbackWeather(DEFAULT_TRIP_DATES);
-
 function mapWmoCode(
   code: number,
   windKmh: number

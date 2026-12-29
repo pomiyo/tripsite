@@ -14,27 +14,6 @@ import { estimateTravelBetween, haversineKm, RouteEstimate } from './geo';
 export const CUSTOM_PLAN_STORAGE_KEY = 'bantayan2027_custom_plan_v1';
 export const CUSTOM_PLAN_HASH_PREFIX = '#custom-plan=';
 
-export const DAY_META: Record<
-  TripDay,
-  { dateLabel: string; shortLabel: string; themeColor: string }
-> = {
-  1: {
-    dateLabel: 'Friday, January 1, 2027',
-    shortLabel: 'Day 1 • Fri, Jan 1',
-    themeColor: '#0284c7',
-  },
-  2: {
-    dateLabel: 'Saturday, January 2, 2027',
-    shortLabel: 'Day 2 • Sat, Jan 2',
-    themeColor: '#0891b2',
-  },
-  3: {
-    dateLabel: 'Sunday, January 3, 2027',
-    shortLabel: 'Day 3 • Sun, Jan 3',
-    themeColor: '#4f46e5',
-  },
-};
-
 export function createEmptyCustomPlan(): CustomPlan {
   return { 1: [], 2: [], 3: [] };
 }

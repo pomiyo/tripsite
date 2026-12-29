@@ -114,6 +114,15 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const totalStops = countCustomStops(plan);
 
   useEffect(() => {
+    if (!pickerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pickerOpen]);
+
+  useEffect(() => {
     if (dayStops.length === 0) {
       setSelectedStopUid(null);
       return;

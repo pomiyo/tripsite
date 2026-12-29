@@ -308,13 +308,27 @@ export const App: React.FC = () => {
 
   const selectTab = (tab: TabId) => {
     setActiveTab(tab);
-    if (window.location.hash !== `#${tab}`) {
+    // Preserve shared #custom-plan= hash until user saves or dismisses it
+    if (!isViewingShared && window.location.hash !== `#${tab}`) {
       window.history.replaceState(null, '', `#${tab}`);
     }
     if (tab !== 'places' && tab !== 'itinerary') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
+
+  // Close open modals with Escape key
+  useEffect(() => {
+    if (!dateModalOpen && !sosModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDateModalOpen(false);
+        setSosModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dateModalOpen, sosModalOpen]);
 
   const handleShare = async () => {
     const shareUrl =
@@ -455,6 +469,7 @@ export const App: React.FC = () => {
                 min={1}
                 max={30}
                 value={travelers}
+                onFocus={(e) => e.currentTarget.select()}
                 onChange={(e) => {
                   const val = parseInt(e.target.value, 10);
                   if (!Number.isNaN(val)) setTravelers(val);

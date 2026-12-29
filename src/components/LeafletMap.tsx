@@ -79,6 +79,14 @@ const CATEGORY_COLORS: Record<string, string> = {
   Markets: '#ECD06F',
 };
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function createPinIcon(opts: {
   color: string;
   label: string;
@@ -341,12 +349,12 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         : '';
 
       if (!isActive) {
+        const safeName = escapeHtml(place.name);
+        const safeDetail = escapeHtml(
+          `${subtitle || place.feeShort}${ratingText}`
+        );
         marker.bindTooltip(
-          `<div style="font-weight:700;font-size:12px;color:#0f172a;">${place.name}</div>${
-            subtitle
-              ? `<div style="font-size:11px;color:#475569;">${subtitle}${ratingText}</div>`
-              : `<div style="font-size:11px;color:#0284c7;">${place.feeShort}${ratingText}</div>`
-          }`,
+          `<div style="font-weight:700;font-size:12px;color:#000000;">${safeName}</div><div style="font-size:11px;color:#4A4A4A;">${safeDetail}</div>`,
           {
             direction: 'top',
             offset: [0, -14],
