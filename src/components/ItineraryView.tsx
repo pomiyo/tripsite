@@ -19,8 +19,9 @@ import {
 } from 'lucide-react';
 import { ITINERARY_DAYS } from '../data/itinerary';
 import { PLACES_BY_ID } from '../data/places';
-import { CustomPlan, ItineraryStop } from '../types';
+import { CustomPlan, ItineraryStop, TripDay } from '../types';
 import { countCustomStops } from '../utils/customPlan';
+import { formatDayFull, formatDayShort, TripDates } from '../utils/dates';
 import { CustomItineraryBuilder } from './CustomItineraryBuilder';
 import { LeafletMap, MapStopMarker, RouteLineSpec } from './LeafletMap';
 import { PlaceDetailCard } from './PlaceDetailCard';
@@ -36,6 +37,9 @@ interface ItineraryViewProps {
   onSaveSharedToDevice: () => void;
   onDismissShared: () => void;
   travelers: number;
+  tripDates: TripDates;
+  onChangeDayDate: (day: TripDay, iso: string) => void;
+  onSetStartDate: (startIso: string) => void;
 }
 
 const STORAGE_KEY = 'bantayan2027_visited_stops';
@@ -56,6 +60,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   onSaveSharedToDevice,
   onDismissShared,
   travelers,
+  tripDates,
+  onChangeDayDate,
+  onSetStartDate,
 }) => {
   const [activeDayNum, setActiveDayNum] = useState<1 | 2 | 3>(1);
   const [selectedStopId, setSelectedStopId] = useState<string>(
@@ -146,6 +153,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         onSaveSharedToDevice={onSaveSharedToDevice}
         onDismissShared={onDismissShared}
         travelers={travelers}
+        tripDates={tripDates}
+        onChangeDayDate={onChangeDayDate}
+        onSetStartDate={onSetStartDate}
         onSwitchToRecommended={() => onChangeMode('recommended')}
       />
     );
@@ -210,7 +220,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 active ? 'text-sky-100' : 'text-slate-500'
               }`}
             >
-              {dayPlan.shortLabel.split('• ')[1]}
+              {formatDayShort(tripDates[dayPlan.day])}
             </span>
           </button>
         );
@@ -220,19 +230,28 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
   const timelineContent = (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between px-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600">
-            {currentDay.dateLabel}
+            {formatDayFull(tripDates[currentDay.day])}
           </p>
           <h2 className="font-display text-lg font-bold text-slate-900">
             {currentDay.subtitle}
           </h2>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
-          <CheckCircle2 className="h-3 w-3" />
-          {visitedCount}/{totalStops}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="date"
+            value={tripDates[currentDay.day]}
+            onChange={(e) => onChangeDayDate(currentDay.day, e.target.value)}
+            aria-label={`Customize Day ${currentDay.day} date`}
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 focus:border-sky-500 focus:outline-none"
+          />
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
+            <CheckCircle2 className="h-3 w-3" />
+            {visitedCount}/{totalStops}
+          </span>
+        </div>
       </div>
 
       {currentDay.transitBanner && (

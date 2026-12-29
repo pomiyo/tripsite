@@ -1,6 +1,14 @@
 import { ITINERARY_DAYS } from '../data/itinerary';
 import { PLACES_BY_ID } from '../data/places';
 import { CustomPlan, CustomStop, Place, TripDay } from '../types';
+import {
+  areDatesDefault,
+  DEFAULT_TRIP_DATES,
+  formatDayShort,
+  formatTripRange,
+  isValidIsoDate,
+  TripDates,
+} from './dates';
 import { estimateTravelBetween, haversineKm, RouteEstimate } from './geo';
 
 export const CUSTOM_PLAN_STORAGE_KEY = 'bantayan2027_custom_plan_v1';
@@ -78,7 +86,14 @@ export function getPlaceAssignedDays(
 // ---------------------------------------------------------------------------
 
 type CompactStopTuple = [string] | [string, string] | [string, string, string];
-type CompactPayload = [CompactStopTuple[], CompactStopTuple[], CompactStopTuple[]];
+type CompactPayload =
+  | [CompactStopTuple[], CompactStopTuple[], CompactStopTuple[]]
+  | [
+      CompactStopTuple[],
+      CompactStopTuple[],
+      CompactStopTuple[],
+      [string, string, string]
+    ];
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -99,7 +114,10 @@ function base64UrlToBytes(b64url: string): Uint8Array {
   return bytes;
 }
 
-export function encodeCustomPlanToHash(plan: CustomPlan): string {
+export function encodeCustomPlanToHash(
+  plan: CustomPlan,
+  tripDates?: TripDates
+): string {
   const serializeDay = (stops: CustomStop[]): CompactStopTuple[] =>
     stops.map((s) => {
       const t = (s.time || '').trim();
@@ -109,18 +127,27 @@ export function encodeCustomPlanToHash(plan: CustomPlan): string {
       return [s.placeId];
     });
 
-  const payload: CompactPayload = [
-    serializeDay(plan[1]),
-    serializeDay(plan[2]),
-    serializeDay(plan[3]),
-  ];
+  const payload: CompactPayload =
+    tripDates && !areDatesDefault(tripDates)
+      ? [
+          serializeDay(plan[1]),
+          serializeDay(plan[2]),
+          serializeDay(plan[3]),
+          [tripDates[1], tripDates[2], tripDates[3]],
+        ]
+      : [serializeDay(plan[1]), serializeDay(plan[2]), serializeDay(plan[3])];
 
   const json = JSON.stringify(payload);
   const bytes = new TextEncoder().encode(json);
   return `${CUSTOM_PLAN_HASH_PREFIX}${bytesToBase64Url(bytes)}`;
 }
 
-export function decodeCustomPlanFromHash(hash: string): CustomPlan | null {
+export interface DecodedSharedItinerary {
+  plan: CustomPlan;
+  dates: TripDates | null;
+}
+
+export function decodeSharedHash(hash: string): DecodedSharedItinerary | null {
   if (!hash.startsWith(CUSTOM_PLAN_HASH_PREFIX)) return null;
   const encoded = hash.slice(CUSTOM_PLAN_HASH_PREFIX.length).trim();
   if (!encoded) return null;
@@ -129,7 +156,7 @@ export function decodeCustomPlanFromHash(hash: string): CustomPlan | null {
     const bytes = base64UrlToBytes(encoded);
     const json = new TextDecoder().decode(bytes);
     const parsed = JSON.parse(json);
-    if (!Array.isArray(parsed) || parsed.length !== 3) return null;
+    if (!Array.isArray(parsed) || parsed.length < 3) return null;
 
     const hydrateDay = (rawDay: unknown, dayNum: TripDay): CustomStop[] => {
       if (!Array.isArray(rawDay)) return [];
@@ -148,19 +175,40 @@ export function decodeCustomPlanFromHash(hash: string): CustomPlan | null {
       return result;
     };
 
+    let dates: TripDates | null = null;
+    if (
+      Array.isArray(parsed[3]) &&
+      parsed[3].length === 3 &&
+      isValidIsoDate(parsed[3][0]) &&
+      isValidIsoDate(parsed[3][1]) &&
+      isValidIsoDate(parsed[3][2])
+    ) {
+      dates = { 1: parsed[3][0], 2: parsed[3][1], 3: parsed[3][2] };
+    }
+
     return {
-      1: hydrateDay(parsed[0], 1),
-      2: hydrateDay(parsed[1], 2),
-      3: hydrateDay(parsed[2], 3),
+      plan: {
+        1: hydrateDay(parsed[0], 1),
+        2: hydrateDay(parsed[1], 2),
+        3: hydrateDay(parsed[2], 3),
+      },
+      dates,
     };
   } catch {
     return null;
   }
 }
 
-export function buildShareableCustomPlanUrl(plan: CustomPlan): string {
+export function decodeCustomPlanFromHash(hash: string): CustomPlan | null {
+  return decodeSharedHash(hash)?.plan ?? null;
+}
+
+export function buildShareableCustomPlanUrl(
+  plan: CustomPlan,
+  tripDates?: TripDates
+): string {
   const base = window.location.href.split('#')[0];
-  return `${base}${encodeCustomPlanToHash(plan)}`;
+  return `${base}${encodeCustomPlanToHash(plan, tripDates)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -394,11 +442,12 @@ export function estimateCustomPlanFees(
 
 export function formatCustomPlanForChat(
   plan: CustomPlan,
-  travelers = 6
+  travelers = 6,
+  tripDates: TripDates = DEFAULT_TRIP_DATES
 ): string {
   const lines: string[] = [
     `BANTAYAN ISLAND TRIP — CUSTOM ITINERARY (${travelers} Pax)`,
-    'Fri, Jan 1 – Sun, Jan 3, 2027 (Santa Fe & Bantayan Center)',
+    `${formatTripRange(tripDates)} (Santa Fe & Bantayan Center)`,
     '',
   ];
 
@@ -410,7 +459,7 @@ export function formatCustomPlanForChat(
     if (stats.totalSeaKm > 0) distParts.push(`${stats.totalSeaKm.toFixed(1)} km sea`);
 
     lines.push(
-      `${DAY_META[day].shortLabel.toUpperCase()}${
+      `DAY ${day} • ${formatDayShort(tripDates[day]).toUpperCase()}${
         distParts.length ? ` (${distParts.join(' + ')})` : ''
       }`
     );

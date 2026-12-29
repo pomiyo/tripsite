@@ -1,59 +1,76 @@
 import { DailyWeather, WeatherState } from '../types';
+import {
+  DEFAULT_TRIP_DATES,
+  formatDayShort,
+  formatTripRange,
+  TripDates,
+} from '../utils/dates';
 
 export const SANTA_FE_COORDS = {
   lat: 11.1536,
   lon: 123.809,
 };
 
-/** Pre-loaded Jan 1–3, 2027 forecast fallback for Santa Fe, Bantayan Island */
-export const FALLBACK_JAN_2027_WEATHER: WeatherState = {
-  source: 'jan2027-forecast',
-  updatedAt: 'Pre-loaded Jan 1–3, 2027 outlook',
-  note: 'Mostly sunny to partly cloudy, smooth-to-slight seas (0.5–2 ft / 0.15–0.6 m), no LPA/typhoon monitored. Breezy NE Amihan winds expected Saturday.',
-  days: [
-    {
-      date: '2027-01-01',
-      dayLabel: 'Fri, Jan 1',
-      condition: 'Mostly Sunny',
-      icon: 'sun',
-      tempMin: 26,
-      tempMax: 30,
-      rainChance: 15,
-      windKmh: 16,
-      windDir: 'NE',
-      waveHeightM: '0.2–0.4 m (0.5–1.3 ft)',
-      seaState: 'Smooth to slight',
-    },
-    {
-      date: '2027-01-02',
-      dayLabel: 'Sat, Jan 2',
-      condition: 'Partly Cloudy & Breezy',
-      icon: 'wind',
-      tempMin: 26,
-      tempMax: 29,
-      rainChance: 25,
-      windKmh: 24,
-      windDir: 'NE Amihan',
-      waveHeightM: '0.3–0.6 m (1–2 ft)',
-      seaState: 'Slight • morning best for Virgin Island',
-    },
-    {
-      date: '2027-01-03',
-      dayLabel: 'Sun, Jan 3',
-      condition: 'Partly Cloudy',
-      icon: 'partly-cloudy',
-      tempMin: 26,
-      tempMax: 30,
-      rainChance: 20,
-      windKmh: 18,
-      windDir: 'NE',
-      waveHeightM: '0.2–0.5 m (0.7–1.6 ft)',
-      seaState: 'Smooth to slight',
-    },
-  ],
-};
+/** Build fallback outlook labeled with the user's selected 3 trip dates */
+export function buildFallbackWeather(
+  tripDates: TripDates = DEFAULT_TRIP_DATES
+): WeatherState {
+  const rangeLabel = formatTripRange(tripDates);
+  return {
+    source: 'jan2027-forecast',
+    updatedAt: `Curated ${rangeLabel} outlook`,
+    note: 'Mostly sunny to partly cloudy, smooth-to-slight seas (0.5–2 ft / 0.15–0.6 m), no LPA/typhoon monitored. Breezy NE Amihan winds expected on Day 2.',
+    days: [
+      {
+        date: tripDates[1],
+        dayLabel: formatDayShort(tripDates[1]),
+        condition: 'Mostly Sunny',
+        icon: 'sun',
+        tempMin: 26,
+        tempMax: 30,
+        rainChance: 15,
+        windKmh: 16,
+        windDir: 'NE',
+        waveHeightM: '0.2–0.4 m (0.5–1.3 ft)',
+        seaState: 'Smooth to slight',
+      },
+      {
+        date: tripDates[2],
+        dayLabel: formatDayShort(tripDates[2]),
+        condition: 'Partly Cloudy & Breezy',
+        icon: 'wind',
+        tempMin: 26,
+        tempMax: 29,
+        rainChance: 25,
+        windKmh: 24,
+        windDir: 'NE Amihan',
+        waveHeightM: '0.3–0.6 m (1–2 ft)',
+        seaState: 'Slight • morning best for Virgin Island',
+      },
+      {
+        date: tripDates[3],
+        dayLabel: formatDayShort(tripDates[3]),
+        condition: 'Partly Cloudy',
+        icon: 'partly-cloudy',
+        tempMin: 26,
+        tempMax: 30,
+        rainChance: 20,
+        windKmh: 18,
+        windDir: 'NE',
+        waveHeightM: '0.2–0.5 m (0.7–1.6 ft)',
+        seaState: 'Smooth to slight',
+      },
+    ],
+  };
+}
 
-function mapWmoCode(code: number, windKmh: number): {
+export const FALLBACK_JAN_2027_WEATHER: WeatherState =
+  buildFallbackWeather(DEFAULT_TRIP_DATES);
+
+function mapWmoCode(
+  code: number,
+  windKmh: number
+): {
   condition: string;
   icon: DailyWeather['icon'];
 } {
@@ -96,35 +113,33 @@ function formatWaveHeight(meters: number | null | undefined): {
   };
 }
 
-const TARGET_DATES = ['2027-01-01', '2027-01-02', '2027-01-03'];
-const TARGET_LABELS: Record<string, string> = {
-  '2027-01-01': 'Fri, Jan 1',
-  '2027-01-02': 'Sat, Jan 2',
-  '2027-01-03': 'Sun, Jan 3',
-};
-
 /**
  * Fetches live forecast & marine wave data from Open-Meteo (free, no API key)
- * for Santa Fe (11.1536, 123.8090). Automatically falls back to the curated
- * Jan 1–3, 2027 forecast if those dates are outside the live window or offline.
+ * for Santa Fe (11.1536, 123.8090) matching the user's selected trip dates.
+ * Automatically falls back to the curated outlook if outside Open-Meteo's 16-day window.
  */
-export async function fetchSantaFeWeather(): Promise<WeatherState> {
+export async function fetchSantaFeWeather(
+  tripDates: TripDates = DEFAULT_TRIP_DATES
+): Promise<WeatherState> {
+  const fallback = buildFallbackWeather(tripDates);
+  const targetDates = [tripDates[1], tripDates[2], tripDates[3]];
+
   try {
     const weatherUrl =
       `https://api.open-meteo.com/v1/forecast?latitude=${SANTA_FE_COORDS.lat}&longitude=${SANTA_FE_COORDS.lon}` +
       `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant` +
-      `&timezone=Asia%2FManila&forecast_days=10`;
+      `&timezone=Asia%2FManila&forecast_days=16`;
 
     const marineUrl =
       `https://marine-api.open-meteo.com/v1/marine?latitude=${SANTA_FE_COORDS.lat}&longitude=${SANTA_FE_COORDS.lon}` +
-      `&daily=wave_height_max&timezone=Asia%2FManila&forecast_days=10`;
+      `&daily=wave_height_max&timezone=Asia%2FManila&forecast_days=16`;
 
     const [wRes, mRes] = await Promise.all([
       fetch(weatherUrl, { signal: AbortSignal.timeout(6500) }),
       fetch(marineUrl, { signal: AbortSignal.timeout(6500) }).catch(() => null),
     ]);
 
-    if (!wRes.ok) return FALLBACK_JAN_2027_WEATHER;
+    if (!wRes.ok) return fallback;
     const wData = await wRes.json();
     const mData = mRes && mRes.ok ? await mRes.json() : null;
 
@@ -132,13 +147,12 @@ export async function fetchSantaFeWeather(): Promise<WeatherState> {
     const marineTimes: string[] = mData?.daily?.time ?? [];
     const marineWaves: number[] = mData?.daily?.wave_height_max ?? [];
 
-    // Check if Open-Meteo covers all 3 trip dates (Jan 1–3, 2027)
-    const matchedIndices = TARGET_DATES.map((d) => times.indexOf(d));
+    const matchedIndices = targetDates.map((d) => times.indexOf(d));
     if (matchedIndices.some((idx) => idx === -1)) {
-      return FALLBACK_JAN_2027_WEATHER;
+      return fallback;
     }
 
-    const days: DailyWeather[] = TARGET_DATES.map((dateStr, i) => {
+    const days: DailyWeather[] = targetDates.map((dateStr, i) => {
       const idx = matchedIndices[i];
       const windKmh = Math.round(wData.daily.wind_speed_10m_max?.[idx] ?? 18);
       const code = wData.daily.weather_code?.[idx] ?? 2;
@@ -149,7 +163,7 @@ export async function fetchSantaFeWeather(): Promise<WeatherState> {
 
       return {
         date: dateStr,
-        dayLabel: TARGET_LABELS[dateStr],
+        dayLabel: formatDayShort(dateStr),
         condition: mapped.condition,
         icon: mapped.icon,
         tempMin: Math.round(wData.daily.temperature_2m_min?.[idx] ?? 26),
@@ -176,6 +190,6 @@ export async function fetchSantaFeWeather(): Promise<WeatherState> {
       days,
     };
   } catch {
-    return FALLBACK_JAN_2027_WEATHER;
+    return fallback;
   }
 }

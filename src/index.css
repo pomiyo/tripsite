@@ -69,6 +69,19 @@
   z-index: 1;
 }
 
+/* Pure CSS modern / dark styling on free OpenStreetMap tiles (zero API keys) */
+.map-style-modern .leaflet-tile-pane {
+  filter: saturate(0.86) contrast(1.03) brightness(1.01);
+}
+
+.map-style-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(192deg) brightness(0.92) contrast(0.94) saturate(0.75);
+}
+
+.map-style-dark.leaflet-container {
+  background: #0d1626;
+}
+
 .leaflet-control-attribution {
   background: rgba(255, 255, 255, 0.72) !important;
   backdrop-filter: blur(8px);

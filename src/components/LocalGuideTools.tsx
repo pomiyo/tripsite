@@ -29,6 +29,7 @@ import {
   DEFAULT_TRAVELERS,
 } from '../data/guide';
 import { DailyWeather, SharedExpense, WeatherState } from '../types';
+import { formatTripRange, TripDates } from '../utils/dates';
 
 interface LocalGuideToolsProps {
   weather: WeatherState;
@@ -36,6 +37,7 @@ interface LocalGuideToolsProps {
   onRefreshWeather: () => void;
   travelersCount: number;
   onChangeTravelers: (count: number) => void;
+  tripDates: TripDates;
 }
 
 const CHECKLIST_STORAGE_KEY = 'bantayan2027_checklist_checked';
@@ -133,6 +135,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   onRefreshWeather,
   travelersCount,
   onChangeTravelers,
+  tripDates,
 }) => {
   // 1. Packing checklist state
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>(() => {
@@ -302,7 +305,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
 
   const copySettlements = async () => {
     const lines = [
-      'Bantayan Island Trip (Jan 1–3, 2027) — Group Expense Summary',
+      `Bantayan Island Trip (${formatTripRange(tripDates)}) — Group Expense Summary`,
       `Total Shared Spend: ₱${Math.round(totalSpent).toLocaleString('en-PH')}`,
       '',
       'Settlements:',
@@ -338,7 +341,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               </span>
             </div>
             <h2 className="mt-1.5 font-display text-2xl font-bold text-white sm:text-3xl">
-              Weather & Sea Outlook (Jan 1–3, 2027)
+              Weather & Sea Outlook ({formatTripRange(tripDates)})
             </h2>
           </div>
 

@@ -2,16 +2,19 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Bike,
   Calculator,
+  Calendar,
   CalendarDays,
   Check,
   Compass,
   MapPin,
   Minus,
   Plus,
+  RotateCcw,
   Share2,
   Sun,
   Users,
   Waves,
+  X,
 } from 'lucide-react';
 import { BudgetCalculator } from './components/BudgetCalculator';
 import { ItineraryMode, ItineraryView } from './components/ItineraryView';
@@ -19,7 +22,7 @@ import { LocalGuideTools } from './components/LocalGuideTools';
 import { MotorcycleGuide } from './components/MotorcycleGuide';
 import { PlacesExplorer } from './components/PlacesExplorer';
 import {
-  FALLBACK_JAN_2027_WEATHER,
+  buildFallbackWeather,
   fetchSantaFeWeather,
 } from './services/weather';
 import { CustomPlan, TripDay, WeatherState } from './types';
@@ -28,8 +31,20 @@ import {
   createEmptyCustomPlan,
   CUSTOM_PLAN_STORAGE_KEY,
   decodeCustomPlanFromHash,
+  decodeSharedHash,
   makeStopUid,
 } from './utils/customPlan';
+import {
+  buildConsecutiveDates,
+  DEFAULT_TRIP_DATES,
+  formatDayShort,
+  formatTripRange,
+  formatTripRangeShort,
+  isValidIsoDate,
+  loadSavedTripDates,
+  TRIP_DATES_STORAGE_KEY,
+  TripDates,
+} from './utils/dates';
 
 type TabId = 'places' | 'itinerary' | 'budget' | 'scooters' | 'guide';
 
@@ -91,9 +106,7 @@ function loadSavedTravelersCount(): number {
 }
 
 export const App: React.FC = () => {
-  const [initialShared] = useState<CustomPlan | null>(() =>
-    decodeCustomPlanFromHash(window.location.hash)
-  );
+  const [initialShared] = useState(() => decodeSharedHash(window.location.hash));
   const [activeTab, setActiveTab] = useState<TabId>(getInitialTab);
   const [itineraryMode, setItineraryMode] = useState<ItineraryMode>(
     initialShared ? 'custom' : 'recommended'
@@ -101,13 +114,21 @@ export const App: React.FC = () => {
   const [travelers, setTravelersState] = useState<number>(
     loadSavedTravelersCount
   );
+  const [savedTripDates, setSavedTripDates] =
+    useState<TripDates>(loadSavedTripDates);
+  const [sharedDates, setSharedDates] = useState<TripDates | null>(
+    initialShared?.dates ?? null
+  );
+  const [dateModalOpen, setDateModalOpen] = useState<boolean>(false);
+
   const [savedCustomPlan, setSavedCustomPlan] =
     useState<CustomPlan>(loadSavedCustomPlan);
   const [sharedPlan, setSharedPlan] = useState<CustomPlan | null>(
-    initialShared
+    initialShared?.plan ?? null
   );
-  const [weather, setWeather] = useState<WeatherState>(
-    FALLBACK_JAN_2027_WEATHER
+  const activeTripDates = sharedDates ?? savedTripDates;
+  const [weather, setWeather] = useState<WeatherState>(() =>
+    buildFallbackWeather(activeTripDates)
   );
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared'>(
@@ -124,11 +145,53 @@ export const App: React.FC = () => {
     setTravelersState(clamped);
   }, []);
 
+  const handleSetStartDate = useCallback(
+    (startIso: string) => {
+      if (!isValidIsoDate(startIso)) return;
+      const next = buildConsecutiveDates(startIso);
+      if (sharedPlan !== null) {
+        setSharedDates(next);
+      } else {
+        setSavedTripDates(next);
+      }
+    },
+    [sharedPlan]
+  );
+
+  const handleChangeDayDate = useCallback(
+    (day: TripDay, iso: string) => {
+      if (!isValidIsoDate(iso)) return;
+      if (sharedPlan !== null) {
+        setSharedDates((prev) => ({ ...(prev ?? savedTripDates), [day]: iso }));
+      } else {
+        setSavedTripDates((prev) => ({ ...prev, [day]: iso }));
+      }
+    },
+    [sharedPlan, savedTripDates]
+  );
+
+  const handleResetDates = useCallback(() => {
+    if (sharedPlan !== null) {
+      setSharedDates({ ...DEFAULT_TRIP_DATES });
+    } else {
+      setSavedTripDates({ ...DEFAULT_TRIP_DATES });
+    }
+  }, [sharedPlan]);
+
   useEffect(() => {
     try {
       localStorage.setItem(TRAVELERS_COUNT_KEY, String(travelers));
     } catch {}
   }, [travelers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        TRIP_DATES_STORAGE_KEY,
+        JSON.stringify(savedTripDates)
+      );
+    } catch {}
+  }, [savedTripDates]);
 
   useEffect(() => {
     try {
@@ -153,12 +216,17 @@ export const App: React.FC = () => {
   const handleSaveSharedToDevice = useCallback(() => {
     if (!sharedPlan) return;
     setSavedCustomPlan(sharedPlan);
+    if (sharedDates) {
+      setSavedTripDates(sharedDates);
+      setSharedDates(null);
+    }
     setSharedPlan(null);
     window.history.replaceState(null, '', '#itinerary');
-  }, [sharedPlan]);
+  }, [sharedPlan, sharedDates]);
 
   const handleDismissShared = useCallback(() => {
     setSharedPlan(null);
+    setSharedDates(null);
     window.history.replaceState(null, '', '#itinerary');
   }, []);
 
@@ -184,10 +252,10 @@ export const App: React.FC = () => {
 
   const loadWeather = useCallback(async () => {
     setWeatherLoading(true);
-    const result = await fetchSantaFeWeather();
+    const result = await fetchSantaFeWeather(activeTripDates);
     setWeather(result);
     setWeatherLoading(false);
-  }, []);
+  }, [activeTripDates]);
 
   useEffect(() => {
     loadWeather();
@@ -195,9 +263,10 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onHashChange = () => {
-      const decoded = decodeCustomPlanFromHash(window.location.hash);
+      const decoded = decodeSharedHash(window.location.hash);
       if (decoded) {
-        setSharedPlan(decoded);
+        setSharedPlan(decoded.plan);
+        setSharedDates(decoded.dates);
         setActiveTab('itinerary');
         setItineraryMode('custom');
         return;
@@ -221,7 +290,7 @@ export const App: React.FC = () => {
   const handleShare = async () => {
     const shareUrl = window.location.href;
     const shareData = {
-      title: `Bantayan Island Trip • Jan 1–3, 2027 (${travelers} ${
+      title: `Bantayan Island Trip • ${formatTripRange(activeTripDates)} (${travelers} ${
         travelers === 1 ? 'Traveler' : 'Travelers'
       })`,
       text: 'Interactive spatial map, 3-day itinerary, custom planner, budget calculator & local tips for Bantayan Island (Santa Fe & Bantayan Center).',
@@ -259,29 +328,37 @@ export const App: React.FC = () => {
       {/* FLOATING TOP SPATIAL HUD */}
       <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:px-5">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2">
-          {/* Left Floating Brand Pill */}
-          <div className="glass-dark pointer-events-auto flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-3.5 text-white">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 shadow-sm shadow-cyan-400/30">
+          {/* Left Floating Brand Pill + Clickable Custom Dates Chip */}
+          <div className="glass-dark pointer-events-auto flex items-center gap-2 rounded-full py-1.5 pl-2 pr-2.5 text-white sm:gap-2.5 sm:pr-3.5">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 shadow-sm shadow-cyan-400/30">
               <Waves className="h-4 w-4 stroke-[2.4]" />
             </div>
             <div className="leading-none">
               <p className="font-display text-xs font-bold tracking-tight text-white sm:text-sm">
-                Bantayan{' '}
-                <span className="bg-gradient-to-r from-cyan-300 to-sky-300 bg-clip-text text-transparent">
-                  ’27
-                </span>
+                Bantayan
               </p>
               <p className="mt-0.5 hidden text-[10px] font-medium text-slate-300 sm:block">
-                Jan 1–3 • Santa Fe & Bantayan
+                Santa Fe & Bantayan
               </p>
             </div>
+
+            {/* Interactive Trip Dates Button */}
+            <button
+              type="button"
+              onClick={() => setDateModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-400/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 transition hover:bg-cyan-400/25 sm:text-[11px]"
+              title="Customize trip dates (Day 1, Day 2, Day 3)"
+            >
+              <Calendar className="h-3 w-3 text-cyan-300" />
+              <span>{formatTripRangeShort(activeTripDates)}</span>
+            </button>
 
             {day1Weather && (
               <button
                 type="button"
                 onClick={() => selectTab('guide')}
-                className="ml-1 hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-white/20 md:inline-flex"
-                title="View Jan 1–3 Weather & Sea Outlook"
+                className="hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-white/20 md:inline-flex"
+                title="View Weather & Sea Outlook"
               >
                 <Sun className="h-3 w-3 text-cyan-300" />
                 {day1Weather.tempMin}–{day1Weather.tempMax}°C
@@ -375,6 +452,9 @@ export const App: React.FC = () => {
               onSaveSharedToDevice={handleSaveSharedToDevice}
               onDismissShared={handleDismissShared}
               travelers={travelers}
+              tripDates={activeTripDates}
+              onChangeDayDate={handleChangeDayDate}
+              onSetStartDate={handleSetStartDate}
             />
           )}
         </main>
@@ -394,16 +474,109 @@ export const App: React.FC = () => {
               onRefreshWeather={loadWeather}
               travelersCount={travelers}
               onChangeTravelers={setTravelers}
+              tripDates={activeTripDates}
             />
           )}
 
           {/* Minimal Bento Footer */}
           <footer className="mt-10 pb-2 text-center text-[11px] text-slate-400">
-            Bantayan Island Spatial Guide • Fri, Jan 1 – Sun, Jan 3, 2027 •{' '}
+            Bantayan Island Spatial Guide • {formatTripRange(activeTripDates)} •{' '}
             {travelers} {travelers === 1 ? 'Traveler' : 'Travelers'} •
             OpenStreetMap + Open-Meteo
           </footer>
         </main>
+      )}
+
+      {/* CUSTOM TRIP DATES MODAL */}
+      {dateModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          onClick={() => setDateModalOpen(false)}
+        >
+          <div
+            className="animate-panel w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between bg-gradient-to-r from-[#071324] to-[#0b2545] px-5 py-4 text-white">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                  Saved in Browser • Syncs Everywhere
+                </p>
+                <h3 className="font-display text-lg font-bold">
+                  Customize Trip Dates
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDateModalOpen(false)}
+                aria-label="Close trip dates picker"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5">
+              {/* Quick 3-Day Start Date Picker */}
+              <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wide text-sky-900">
+                  Quick Set: Trip Start Date (Auto-fills Days 1–3)
+                </label>
+                <input
+                  type="date"
+                  value={activeTripDates[1]}
+                  onChange={(e) => handleSetStartDate(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Individual Day Overrides */}
+              <div className="space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  Or Customize Each Day Individually
+                </p>
+                {([1, 2, 3] as TripDay[]).map((d) => (
+                  <div
+                    key={d}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2"
+                  >
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">Day {d}</p>
+                      <p className="text-[11px] text-sky-700 font-semibold">
+                        {formatDayShort(activeTripDates[d])}
+                      </p>
+                    </div>
+                    <input
+                      type="date"
+                      value={activeTripDates[d]}
+                      onChange={(e) => handleChangeDayDate(d, e.target.value)}
+                      aria-label={`Day ${d} custom date`}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleResetDates}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset (Jan 1–3, 2027)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDateModalOpen(false)}
+                  className="rounded-xl bg-slate-950 px-5 py-2 text-xs font-bold text-cyan-300 hover:bg-slate-800"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* FLOATING OS-STYLE BOTTOM NAVIGATION DOCK */}

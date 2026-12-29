@@ -17,26 +17,34 @@ export interface RouteLineSpec {
   label?: string;
 }
 
-type MapStyleId = 'voyager' | 'dark' | 'osm';
+type MapStyleId = 'modern' | 'dark' | 'satellite';
 
+/**
+ * 100% free, zero-API-key tile layers verified for desktop & mobile Retina screens.
+ * - Modern & Midnight use OpenStreetMap directly (styled cleanly via CSS filters, no CARTO key issues).
+ * - Satellite uses Esri World Imagery (no API key required).
+ */
 const MAP_TILES: Record<
   MapStyleId,
-  { label: string; url: string; attribution: string }
+  { label: string; url: string; attribution: string; cssClass: string }
 > = {
-  voyager: {
-    label: 'Modern',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
+  modern: {
+    label: 'Map',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+    cssClass: 'map-style-modern',
   },
   dark: {
-    label: 'Midnight',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-  },
-  osm: {
-    label: 'Street',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    label: 'Dark',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
+    cssClass: 'map-style-dark',
+  },
+  satellite: {
+    label: 'Satellite',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri — World Imagery',
+    cssClass: '',
   },
 };
 
@@ -48,7 +56,6 @@ interface LeafletMapProps {
   onSelectPlace: (placeId: string) => void;
   fitAllTrigger?: string | number;
   className?: string;
-  /** Optional padding for left/right floating glass overlays on desktop */
   overlayPadding?: { left?: number; right?: number; top?: number; bottom?: number };
   showStyleSwitcher?: boolean;
 }
@@ -161,15 +168,15 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const onSelectRef = useRef(onSelectPlace);
   onSelectRef.current = onSelectPlace;
 
-  const [mapStyle, setMapStyle] = useState<MapStyleId>('voyager');
+  const [mapStyle, setMapStyle] = useState<MapStyleId>('modern');
 
   const padTL: [number, number] = [
-    overlayPadding?.left ?? 48,
+    overlayPadding?.left ?? 40,
     overlayPadding?.top ?? 56,
   ];
   const padBR: [number, number] = [
-    overlayPadding?.right ?? 48,
-    overlayPadding?.bottom ?? 96,
+    overlayPadding?.right ?? 40,
+    overlayPadding?.bottom ?? 100,
   ];
 
   // Initialize Leaflet map once
@@ -183,8 +190,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       scrollWheelZoom: true,
     });
 
-    const tile = L.tileLayer(MAP_TILES.voyager.url, {
-      attribution: MAP_TILES.voyager.attribution,
+    const tile = L.tileLayer(MAP_TILES.modern.url, {
+      attribution: MAP_TILES.modern.attribution,
       maxZoom: 19,
     }).addTo(map);
     tileLayerRef.current = tile;
@@ -211,10 +218,10 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const spec = MAP_TILES[mapStyle];
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
-    const spec = MAP_TILES[mapStyle];
     tileLayerRef.current = L.tileLayer(spec.url, {
       attribution: spec.attribution,
       maxZoom: 19,
@@ -229,7 +236,6 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
     group.clearLayers();
 
-    // Glowing under-stroke + crisp main route polyline
     routes.forEach((route) => {
       if (route.points.length < 2) return;
       const lineColor = route.color ?? '#0284c7';
@@ -237,14 +243,14 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       L.polyline(route.points, {
         color: lineColor,
         weight: 8,
-        opacity: 0.22,
+        opacity: 0.24,
         lineJoin: 'round',
       }).addTo(group);
 
       L.polyline(route.points, {
         color: lineColor,
         weight: route.dashed ? 3.5 : 4,
-        opacity: 0.92,
+        opacity: 0.94,
         dashArray: route.dashed ? '8, 8' : undefined,
         lineJoin: 'round',
       }).addTo(group);
@@ -278,7 +284,6 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       }
     });
 
-    // Draw place markers
     markers.forEach((item, idx) => {
       const { place, badgeText, visited, subtitle } = item;
       const isActive = place.id === activePlaceId;
@@ -352,7 +357,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitAllTrigger]);
 
-  // Smoothly pan/zoom to active pin (accounting for floating overlay panels!)
+  // Smoothly pan/zoom to active pin
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !activePlaceId) return;
@@ -387,15 +392,15 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     <div className={`relative ${className}`}>
       <div
         ref={containerRef}
-        className="h-full w-full"
+        className={`h-full w-full ${MAP_TILES[mapStyle].cssClass}`}
         aria-label="Interactive Bantayan Island Map"
       />
 
-      {/* Floating Map Layer Switcher (Modern / Midnight / Street) */}
+      {/* Floating Map Layer Switcher (visible on desktop & mobile!) */}
       {showStyleSwitcher && (
-        <div className="glass-dark absolute right-3 top-16 z-[400] hidden items-center gap-1 rounded-full p-1 text-[10px] font-bold text-slate-300 sm:flex lg:top-20">
+        <div className="glass-dark absolute right-3 top-[168px] z-[400] flex items-center gap-1 rounded-full p-1 text-[10px] font-bold text-slate-300 lg:right-4 lg:top-[72px]">
           <Layers className="ml-1.5 h-3 w-3 text-cyan-300" />
-          {(['voyager', 'dark', 'osm'] as MapStyleId[]).map((id) => (
+          {(['modern', 'dark', 'satellite'] as MapStyleId[]).map((id) => (
             <button
               key={id}
               type="button"

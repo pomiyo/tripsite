@@ -45,6 +45,7 @@ import {
   isCustomPlanEmpty,
   makeStopUid,
 } from '../utils/customPlan';
+import { formatDayFull, formatDayShort, TripDates } from '../utils/dates';
 import { LeafletMap, MapStopMarker, RouteLineSpec } from './LeafletMap';
 import { PlaceDetailCard } from './PlaceDetailCard';
 
@@ -55,6 +56,9 @@ interface CustomItineraryBuilderProps {
   onSaveSharedToDevice: () => void;
   onDismissShared: () => void;
   travelers: number;
+  tripDates: TripDates;
+  onChangeDayDate: (day: TripDay, iso: string) => void;
+  onSetStartDate: (startIso: string) => void;
   onSwitchToRecommended: () => void;
 }
 
@@ -81,6 +85,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   onSaveSharedToDevice,
   onDismissShared,
   travelers,
+  tripDates,
+  onChangeDayDate,
   onSwitchToRecommended,
 }) => {
   const [activeDay, setActiveDay] = useState<TripDay>(1);
@@ -224,7 +230,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   };
 
   const handleCopyShareLink = async () => {
-    const url = buildShareableCustomPlanUrl(plan);
+    const url = buildShareableCustomPlanUrl(plan, tripDates);
     try {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
@@ -235,7 +241,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   };
 
   const handleCopyChatSummary = async () => {
-    const text = formatCustomPlanForChat(plan, travelers);
+    const text = formatCustomPlanForChat(plan, travelers, tripDates);
     try {
       await navigator.clipboard.writeText(text);
       setCopiedChat(true);
@@ -388,7 +394,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       active ? 'text-sky-100' : 'text-slate-500'
                     }`}
                   >
-                    {DAY_META[d].shortLabel.split('• ')[1]}
+                    {formatDayShort(tripDates[d])}
                   </span>
                 </button>
               );
@@ -463,31 +469,45 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             )}
           </div>
 
-          {/* Day Route Distance Header + Add a Place */}
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-sky-200/80 bg-sky-50/75 px-3 py-2.5">
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
-                Day {activeDay} Distance
-              </p>
-              <p className="truncate text-xs font-bold text-slate-900">
-                <Route className="mr-1 inline h-3.5 w-3.5 text-sky-600" />
-                {totalDistanceLabel}
-                {routeStats.totalMinutes > 0 && (
-                  <span className="font-medium text-slate-600">
-                    {' '}
-                    • ~{routeStats.totalMinutes} min
-                  </span>
-                )}
-              </p>
+          {/* Day Route Distance Header + Inline Date Picker + Add a Place */}
+          <div className="space-y-2 rounded-2xl border border-sky-200/80 bg-sky-50/75 px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                  {formatDayFull(tripDates[activeDay])}
+                </p>
+                <p className="truncate text-xs font-bold text-slate-900">
+                  <Route className="mr-1 inline h-3.5 w-3.5 text-sky-600" />
+                  {totalDistanceLabel}
+                  {routeStats.totalMinutes > 0 && (
+                    <span className="font-medium text-slate-600">
+                      {' '}
+                      • ~{routeStats.totalMinutes} min
+                    </span>
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-sky-600 px-3 py-2 text-[11px] font-bold text-white shadow-xs hover:bg-sky-700"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Place
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-sky-600 px-3 py-2 text-[11px] font-bold text-white shadow-xs hover:bg-sky-700"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Place
-            </button>
+            <div className="flex items-center justify-between gap-2 border-t border-sky-200/60 pt-1.5 text-[10px]">
+              <span className="font-semibold text-sky-900">
+                Day {activeDay} Date:
+              </span>
+              <input
+                type="date"
+                value={tripDates[activeDay]}
+                onChange={(e) => onChangeDayDate(activeDay, e.target.value)}
+                aria-label={`Day ${activeDay} date`}
+                className="rounded-lg border border-sky-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Stops List */}
@@ -854,7 +874,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
-                  Add to {DAY_META[activeDay].shortLabel}
+                  Add to Day {activeDay} • {formatDayShort(tripDates[activeDay])}
                 </p>
                 <h3 className="font-display text-lg font-bold text-slate-900">
                   Pick from 37 Verified Bantayan Spots
