@@ -3,15 +3,12 @@ import {
   AlertTriangle,
   Camera,
   Car,
-  Clock,
   ExternalLink,
   Footprints,
-  Lightbulb,
   MapPin,
   Navigation,
   Ship,
   Star,
-  Ticket,
   X,
 } from 'lucide-react';
 import { Place, TripDay } from '../types';
@@ -59,71 +56,68 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Header row */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-600/15">
-              {place.category}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-inset ring-amber-600/15">
-              <MapPin className="h-3 w-3" />
-              {place.area}
-            </span>
-            {place.rating && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">
-                <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                {place.rating.toFixed(1)}
-                {place.reviewCount && (
-                  <span className="font-medium text-amber-800">
-                    ({place.reviewCount})
-                  </span>
-                )}
-              </span>
-            )}
-            {extraHeaderBadge}
-          </div>
-          <h3 className="font-display text-xl font-semibold text-slate-900 leading-snug">
-            {place.name}
-          </h3>
-          {place.address && (
-            <p className="mt-0.5 text-xs font-medium text-slate-500">
-              {place.address}
-            </p>
-          )}
-          <p className="mt-1 text-sm text-slate-600">{place.tagline}</p>
-        </div>
-
+      {/* Photo Hero with Overlay Close Button */}
+      <div className="relative">
+        <PhotoCarousel
+          photos={place.photos}
+          placeName={place.name}
+          compact={compactPhoto}
+        />
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-800"
+            className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/92 text-[#111315] shadow-sm transition hover:bg-white"
           >
             <X className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      {/* Warning Badge Banner (e.g., post-Sept 2025 earthquake advisories) */}
+      {/* Editorial Header */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-[#5C616A]">
+          <span className="font-semibold text-[#0D6E82]">{place.category}</span>
+          <span>·</span>
+          <span>{place.area}</span>
+          {place.rating && (
+            <>
+              <span>·</span>
+              <span className="inline-flex items-center gap-0.5 font-semibold text-[#111315]">
+                <Star className="h-3 w-3 fill-[#111315] text-[#111315]" />
+                {place.rating.toFixed(1)}
+                {place.reviewCount && (
+                  <span className="font-normal text-[#8A8F98]">
+                    ({place.reviewCount})
+                  </span>
+                )}
+              </span>
+            </>
+          )}
+          {extraHeaderBadge}
+        </div>
+
+        <h3 className="font-editorial text-[28px] leading-[1.1] text-[#111315]">
+          {place.name}
+        </h3>
+
+        {place.address && (
+          <p className="text-xs text-[#8A8F98]">{place.address}</p>
+        )}
+      </div>
+
+      {/* Subtle High-Signal Warning Rule */}
       {place.warningBadge && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-300/80 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-950">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+        <div className="flex items-start gap-2.5 border-l-2 border-[#B42318] bg-[#B42318]/[0.04] py-2 pl-3 pr-2.5 text-xs font-medium text-[#7A1811]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B42318]" />
           <span>{place.warningBadge}</span>
         </div>
       )}
 
-      {/* Photo Gallery */}
-      <PhotoCarousel
-        photos={place.photos}
-        placeName={place.name}
-        compact={compactPhoto}
-      />
-
-      {/* + Add to Custom Trip Control */}
+      {/* Compact Add to Trip Bar */}
       {onTogglePlaceInDay && assignedDays && (
-        <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+        <div className="flex items-center justify-between border-y border-black/8 py-2.5">
           <AddToTripControl
             placeId={place.id}
             assignedDays={assignedDays}
@@ -132,119 +126,107 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
         </div>
       )}
 
-      {/* Distance / route callout */}
-      {routeEstimate && originName && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/70 bg-sky-50/70 px-3.5 py-2.5">
-          <div className="flex items-center gap-2.5 text-sm text-sky-950">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-700 text-white">
-              <ModeIcon className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-sky-700">
+      {/* Key Specs List (Hairline-Separated, Zero Heavy Cards) */}
+      <dl className="divide-y divide-black/7 border-b border-black/8 text-xs">
+        {routeEstimate && originName && (
+          <div className="flex items-center justify-between gap-3 py-2.5">
+            <dt className="flex items-center gap-1.5 text-[#5C616A]">
+              <ModeIcon className="h-3.5 w-3.5 text-[#0D6E82]" />
+              <span>
+                {routeEstimate.isSamePoint ? 'Reference' : `From ${originName}`}
+              </span>
+            </dt>
+            <dd className="flex items-center gap-2 text-right font-medium text-[#111315]">
+              <span>
                 {routeEstimate.isSamePoint
-                  ? 'Selected Starting Pin'
-                  : `From ${originName}`}
-              </p>
-              <p className="font-semibold text-slate-900">
-                {routeEstimate.isSamePoint
-                  ? 'Route distances are measured from here'
-                  : `${routeEstimate.distanceText} • ${routeEstimate.durationText}`}
-              </p>
-            </div>
+                  ? 'Start pin'
+                  : `${routeEstimate.distanceText} · ${routeEstimate.durationText}`}
+              </span>
+              {onSetAsOrigin && !isOrigin && (
+                <button
+                  type="button"
+                  onClick={() => onSetAsOrigin(place.id)}
+                  className="text-[11px] font-semibold text-[#0D6E82] underline underline-offset-2 hover:text-[#111315]"
+                >
+                  Set start
+                </button>
+              )}
+            </dd>
           </div>
+        )}
 
-          {onSetAsOrigin && !isOrigin && (
-            <button
-              type="button"
-              onClick={() => onSetAsOrigin(place.id)}
-              className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-sky-800 shadow-xs ring-1 ring-sky-200 transition hover:bg-sky-100/70"
-            >
-              Set as Start Pin
-            </button>
-          )}
+        <div className="flex items-start justify-between gap-4 py-2.5">
+          <dt className="shrink-0 text-[#5C616A]">Rates & Pay</dt>
+          <dd className="text-right font-medium text-[#111315]">{place.fee}</dd>
         </div>
-      )}
 
-      {/* Key Info Grid: Fee & Hours */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            <Ticket className="h-3.5 w-3.5 text-sky-700" />
-            Rates, Fees & Payment
-          </div>
-          <p className="mt-1 text-sm font-medium text-slate-800">{place.fee}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            <Clock className="h-3.5 w-3.5 text-sky-700" />
-            Hours & Best Time
-          </div>
-          <p className="mt-1 text-sm font-medium text-slate-800">
+        <div className="flex items-start justify-between gap-4 py-2.5">
+          <dt className="shrink-0 text-[#5C616A]">Hours</dt>
+          <dd className="text-right font-medium text-[#111315]">
             {place.hours}
-          </p>
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      {/* Description */}
-      <p className="text-sm leading-relaxed text-slate-600">
+      {/* Editorial Description */}
+      <p className="text-[13px] leading-relaxed text-[#3E434B]">
         {place.description}
       </p>
 
-      {/* Local Tips */}
-      <div className="rounded-xl border border-amber-200/70 bg-amber-50/55 p-3.5">
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-900">
-          <Lightbulb className="h-3.5 w-3.5 text-amber-700" />
-          Local Group Tips
-        </div>
-        <ul className="space-y-1.5 text-xs leading-relaxed text-slate-700">
+      {/* Local Notes */}
+      <div className="space-y-2 border-t border-black/8 pt-3.5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8A8F98]">
+          Field Notes
+        </p>
+        <ul className="space-y-1.5 text-xs leading-relaxed text-[#3E434B]">
           {place.tips.map((tip, i) => (
-            <li key={i} className="flex gap-2">
-              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600" />
+            <li key={i} className="flex gap-2.5">
+              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#0D6E82]" />
               <span>{tip}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      {/* Actions: Latest Photos (Google Maps) + GPS Pin */}
+      {/* Primary Actions */}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <a
           href={mapsPhotosHref}
           target="_blank"
           rel="noopener"
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700 active:scale-[0.99]"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#111315] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#262B31]"
         >
-          <Camera className="h-4 w-4" />
+          <Camera className="h-3.5 w-3.5" />
           Latest Photos (Google Maps)
         </a>
+
         {place.id === 'izla-sugba' ? (
           <a
             href={pinDirectionsHref}
             target="_blank"
             rel="noopener"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 py-2.5 text-xs font-semibold text-[#111315] transition hover:bg-[#F7F6F2]"
             title="Verified G. Borraska St, Santa Fe GPS coordinates"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-sky-700" />
-            Santa Fe GPS Pin
+            <ExternalLink className="h-3.5 w-3.5 text-[#0D6E82]" />
+            Santa Fe Pin
           </a>
         ) : (
           onShowOnMap && (
             <button
               type="button"
               onClick={onShowOnMap}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/12 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#111315] transition hover:bg-[#F7F6F2]"
             >
-              <MapPin className="h-4 w-4 text-sky-700" />
-              Show on Map
+              <MapPin className="h-3.5 w-3.5 text-[#0D6E82]" />
+              Map
             </button>
           )
         )}
       </div>
 
-      <p className="text-[11px] text-slate-400">
-        Verified GPS: {place.lat.toFixed(6)}, {place.lng.toFixed(6)} • Photo
-        file: <code className="text-slate-500">./images/{place.slug}.jpg</code>
+      <p className="font-mono-num text-[10px] text-[#8A8F98]">
+        {place.lat.toFixed(6)}, {place.lng.toFixed(6)} · ./images/{place.slug}.jpg
       </p>
     </div>
   );

@@ -66,7 +66,6 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
 
   const originPlace = PLACES_BY_ID[originPlaceId] ?? PLACES[0];
 
-  // Auto-sync selectedPlaceId when category/search filters out the previously selected spot
   useEffect(() => {
     if (
       filteredPlaces.length > 0 &&
@@ -94,7 +93,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
       subtitle:
         place.id === originPlace.id
           ? 'Starting pin'
-          : `${estimateTravelBetween(originPlace, place).distanceText} • ${
+          : `${estimateTravelBetween(originPlace, place).distanceText} · ${
               estimateTravelBetween(originPlace, place).durationText
             }`,
     }));
@@ -109,8 +108,8 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
           [selectedPlace.lat, selectedPlace.lng],
         ],
         dashed: activeRouteEstimate.mode === 'boat',
-        color: activeRouteEstimate.mode === 'boat' ? '#06b6d4' : '#0284c7',
-        label: `${activeRouteEstimate.distanceText} • ${activeRouteEstimate.durationText}`,
+        color: activeRouteEstimate.mode === 'boat' ? '#0d6e82' : '#111315',
+        label: `${activeRouteEstimate.distanceText} · ${activeRouteEstimate.durationText}`,
       },
     ];
   }, [originPlace, selectedPlace, activeRouteEstimate]);
@@ -130,7 +129,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {/* FULL-SCREEN EDGE-TO-EDGE INTERACTIVE MAP CANVAS */}
+      {/* FULL-SCREEN INTERACTIVE MAP CANVAS */}
       <div className="absolute inset-0 z-0">
         <LeafletMap
           markers={mapMarkers}
@@ -140,48 +139,48 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
           onSelectPlace={(id) => handleSelectPlace(id, false)}
           fitAllTrigger={fitTrigger}
           overlayPadding={{
-            left: desktopLeftOpen ? 440 : 48,
-            right: desktopDetailOpen ? 420 : 48,
+            left: desktopLeftOpen ? 428 : 48,
+            right: desktopDetailOpen ? 416 : 48,
             top: 90,
             bottom: 110,
           }}
         />
       </div>
 
-      {/* DESKTOP: COLLAPSED LEFT PANEL RE-OPEN BUTTON */}
+      {/* DESKTOP: COLLAPSED LEFT PANEL BUTTON */}
       {!desktopLeftOpen && (
         <button
           type="button"
           onClick={() => setDesktopLeftOpen(true)}
-          className="glass-dark absolute left-4 top-[72px] z-20 hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-white transition hover:scale-[1.02] lg:inline-flex"
+          className="glass-dark absolute left-4 top-[72px] z-20 hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#111315] lg:inline-flex"
         >
           <PanelLeftOpen className="h-4 w-4 text-cyan-300" />
           Browse {filteredPlaces.length} Spots
         </button>
       )}
 
-      {/* DESKTOP: LEFT FLOATING GLASS EXPLORER DRAWER */}
+      {/* DESKTOP: LEFT ARCHITECTURAL EXPLORER SHEET */}
       {desktopLeftOpen && (
-        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[395px] flex-col overflow-hidden rounded-3xl lg:flex xl:w-[420px]">
-          {/* Drawer Header: Search + Collapse + Origin */}
-          <div className="space-y-2.5 border-b border-slate-200/70 bg-white/55 p-3.5">
+        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[392px] flex-col overflow-hidden rounded-2xl lg:flex xl:w-[412px]">
+          {/* Drawer Header */}
+          <div className="space-y-3 border-b border-black/8 bg-white px-4 py-3.5">
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8F98]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 37 Santa Fe & Bantayan spots..."
+                  placeholder="Search 37 Santa Fe & Bantayan spots…"
                   aria-label="Search Santa Fe and Bantayan places"
-                  className="w-full rounded-2xl border border-slate-200/90 bg-white py-2 pl-8.5 pr-8 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                  className="w-full rounded-lg border border-black/10 bg-[#F7F6F2] py-2 pl-8.5 pr-8 text-xs font-medium text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8F98] hover:text-[#111315]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -192,14 +191,14 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                 type="button"
                 onClick={() => setDesktopLeftOpen(false)}
                 title="Hide list for full-screen map"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-slate-200/90 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white text-[#5C616A] transition hover:bg-[#F7F6F2] hover:text-[#111315]"
               >
                 <PanelLeftClose className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 coastal-scroll">
+            {/* Category Filter Strip */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 coastal-scroll">
               {PLACE_CATEGORIES.map((cat) => {
                 const active = category === cat;
                 const count =
@@ -214,16 +213,16 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                       setCategory(cat);
                       setFitTrigger((n) => n + 1);
                     }}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                       active
-                        ? 'bg-slate-950 text-white shadow-xs'
-                        : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200/80 hover:text-slate-950'
+                        ? 'bg-[#111315] text-white'
+                        : 'text-[#5C616A] hover:bg-black/5 hover:text-[#111315]'
                     }`}
                   >
                     {cat}
                     <span
                       className={`ml-1 text-[10px] ${
-                        active ? 'text-cyan-300' : 'text-slate-400'
+                        active ? 'text-white/65' : 'text-[#8A8F98]'
                       }`}
                     >
                       {count}
@@ -233,15 +232,15 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               })}
             </div>
 
-            {/* Origin Pin Selector + Fit Island */}
-            <div className="flex items-center justify-between gap-2">
-              <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/90 px-2.5 py-1.5 text-[11px] text-slate-500">
-                <Navigation className="h-3 w-3 shrink-0 text-indigo-600" />
-                <span className="shrink-0 font-medium">From:</span>
+            {/* Origin Pin & Fit Controls */}
+            <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+              <label className="flex min-w-0 flex-1 items-center gap-1.5 text-[#5C616A]">
+                <Navigation className="h-3 w-3 shrink-0 text-[#0D6E82]" />
+                <span className="shrink-0">From</span>
                 <select
                   value={originPlaceId}
                   onChange={(e) => setOriginPlaceId(e.target.value)}
-                  className="min-w-0 flex-1 truncate bg-transparent font-bold text-slate-800 outline-none"
+                  className="min-w-0 flex-1 truncate bg-transparent font-semibold text-[#111315] outline-none"
                   aria-label="Starting pin for distance calculation"
                 >
                   {PLACES.map((p) => (
@@ -257,18 +256,18 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               <button
                 type="button"
                 onClick={() => setFitTrigger((n) => n + 1)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200/80 bg-white/90 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100"
+                className="inline-flex shrink-0 items-center gap-1 font-medium text-[#0D6E82] hover:underline"
               >
-                <RotateCcw className="h-3 w-3 text-sky-600" />
-                Fit All
+                <RotateCcw className="h-3 w-3" />
+                Fit map
               </button>
             </div>
           </div>
 
-          {/* Scrollable Place Cards */}
-          <div className="flex-1 space-y-2 overflow-y-auto p-3 coastal-scroll">
+          {/* Hairline-Separated Editorial Place List */}
+          <div className="flex-1 divide-y divide-black/7 overflow-y-auto bg-white coastal-scroll">
             {filteredPlaces.length === 0 && (
-              <div className="rounded-2xl bg-white/80 p-6 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-[#5C616A]">
                 No places match “{searchQuery}”.{' '}
                 <button
                   type="button"
@@ -276,9 +275,9 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                     setSearchQuery('');
                     setCategory('All');
                   }}
-                  className="font-semibold text-sky-600 underline"
+                  className="font-semibold text-[#0D6E82] underline"
                 >
-                  Reset
+                  Reset filters
                 </button>
               </div>
             )}
@@ -305,15 +304,20 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                       handleSelectPlace(place.id, false);
                     }
                   }}
-                  className={`group cursor-pointer rounded-2xl border p-3 text-left transition-all ${
+                  className={`group relative cursor-pointer px-4 py-3.5 text-left transition-colors ${
                     isSelected
-                      ? 'border-sky-500 bg-white shadow-md shadow-sky-900/10 ring-2 ring-sky-500/20'
-                      : 'border-slate-200/75 bg-white/80 hover:border-sky-300 hover:bg-white'
+                      ? 'bg-[#F7F6F2]'
+                      : 'bg-white hover:bg-[#FAF9F6]'
                   }`}
                 >
-                  <div className="flex gap-3">
+                  {/* Crisp Left Selection Indicator */}
+                  {isSelected && (
+                    <span className="absolute inset-y-0 left-0 w-[3px] bg-[#0D6E82]" />
+                  )}
+
+                  <div className="flex gap-3.5">
                     <div
-                      className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br ${primaryPhoto.fallbackGradient}`}
+                      className={`relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${primaryPhoto.fallbackGradient}`}
                     >
                       <img
                         src={primaryPhoto.url}
@@ -331,8 +335,8 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       />
                       <span
-                        className={`absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white shadow ${
-                          isOrigin ? 'bg-indigo-600' : 'bg-slate-950/85'
+                        className={`font-mono-num absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded px-1 text-[10px] font-semibold text-white ${
+                          isOrigin ? 'bg-[#0D6E82]' : 'bg-black/75'
                         }`}
                       >
                         {isOrigin ? '★' : idx + 1}
@@ -340,51 +344,49 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-1.5">
-                        <h3 className="truncate font-display text-sm font-bold text-slate-900 group-hover:text-sky-600">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="truncate text-[13.5px] font-semibold text-[#111315] group-hover:text-[#0D6E82]">
                           {place.name}
                         </h3>
-                        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        <span className="shrink-0 text-[11px] font-medium text-[#5C616A]">
                           {place.feeShort}
                         </span>
                       </div>
 
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px]">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-[#5C616A]">
                         {place.rating && (
-                          <span className="inline-flex items-center gap-0.5 font-bold text-amber-700">
-                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-[#111315]">
+                            <Star className="h-2.5 w-2.5 fill-[#111315] text-[#111315]" />
                             {place.rating.toFixed(1)}
                           </span>
                         )}
-                        <span className="font-semibold text-sky-700">
+                        <span className="text-[#0D6E82] font-medium">
                           {place.category}
                         </span>
-                        <span className="text-slate-300">•</span>
-                        <span className="truncate text-slate-500">
-                          {place.area}
-                        </span>
+                        <span className="text-black/20">·</span>
+                        <span className="truncate">{place.area}</span>
                       </div>
 
-                      <p className="mt-1 line-clamp-1 text-[11px] text-slate-600">
+                      <p className="mt-1 line-clamp-1 text-[11.5px] text-[#5C616A]">
                         {place.tagline}
                       </p>
 
                       {place.warningBadge && (
-                        <div className="mt-1 inline-flex max-w-full items-center gap-1 rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
-                          <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+                        <p className="mt-1 flex items-center gap-1 truncate text-[10.5px] font-medium text-[#B42318]">
+                          <AlertTriangle className="h-3 w-3 shrink-0" />
                           <span className="truncate">{place.warningBadge}</span>
-                        </div>
+                        </p>
                       )}
 
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-800">
-                          <ModeIcon className="h-3 w-3" />
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-mono-num inline-flex items-center gap-1 text-[10.5px] text-[#5C616A]">
+                          <ModeIcon className="h-3 w-3 text-[#8A8F98]" />
                           {est.isSamePoint
                             ? 'Start pin'
-                            : `${est.distanceText} (${est.durationText})`}
+                            : `${est.distanceText} · ${est.durationText}`}
                         </span>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <AddToTripControl
                             placeId={place.id}
                             assignedDays={getPlaceAssignedDays(
@@ -400,7 +402,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                             rel="noopener"
                             onClick={(e) => e.stopPropagation()}
                             title="Latest Photos (Google Maps)"
-                            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-1.5 py-1 text-[10px] font-semibold text-slate-700 transition hover:bg-sky-50 hover:text-sky-700"
+                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] font-medium text-[#5C616A] transition hover:bg-black/5 hover:text-[#111315]"
                           >
                             <Camera className="h-3 w-3" />
                             Photos
@@ -416,9 +418,9 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
         </aside>
       )}
 
-      {/* DESKTOP: RIGHT FLOATING SPOTLIGHT DETAIL PANEL */}
+      {/* DESKTOP: RIGHT FLOATING SPOTLIGHT PANEL */}
       {desktopDetailOpen && (
-        <aside className="glass-panel animate-panel absolute bottom-[82px] right-4 top-[122px] z-20 hidden w-[385px] overflow-y-auto rounded-3xl p-4 lg:block xl:w-[410px] coastal-scroll">
+        <aside className="glass-panel animate-panel absolute bottom-[82px] right-4 top-[122px] z-20 hidden w-[380px] overflow-y-auto rounded-2xl p-4 lg:block xl:w-[400px] coastal-scroll">
           <PlaceDetailCard
             place={selectedPlace}
             routeEstimate={activeRouteEstimate}
@@ -433,23 +435,23 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
         </aside>
       )}
 
-      {/* MOBILE: FLOATING TOP SEARCH + CATEGORY BAR + MAP/LIST PILL */}
+      {/* MOBILE: FLOATING TOP SEARCH + CATEGORY BAR */}
       <div className="pointer-events-none absolute inset-x-3 top-[66px] z-20 space-y-2 lg:hidden">
-        <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-2xl p-1.5">
+        <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-xl p-1.5">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8F98]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 37 spots..."
-              className="w-full rounded-xl bg-transparent py-1.5 pl-8 pr-6 text-xs font-medium text-slate-800 placeholder:text-slate-400 outline-none"
+              placeholder="Search 37 spots…"
+              className="w-full rounded-lg bg-transparent py-1.5 pl-8 pr-6 text-xs font-medium text-[#111315] placeholder:text-[#8A8F98] outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#8A8F98]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -459,23 +461,23 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
           <button
             type="button"
             onClick={() => setMobileView((v) => (v === 'map' ? 'list' : 'map'))}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-1.5 text-xs font-bold text-white"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#111315] px-3 py-1.5 text-xs font-semibold text-white"
           >
             {mobileView === 'map' ? (
               <>
-                <List className="h-3.5 w-3.5 text-cyan-300" />
+                <List className="h-3.5 w-3.5" />
                 List ({filteredPlaces.length})
               </>
             ) : (
               <>
-                <MapIcon className="h-3.5 w-3.5 text-cyan-300" />
+                <MapIcon className="h-3.5 w-3.5" />
                 Map
               </>
             )}
           </button>
         </div>
 
-        {/* Floating Horizontal Category Pills */}
+        {/* Category Pills */}
         <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5 coastal-scroll">
           {PLACE_CATEGORIES.map((cat) => {
             const active = category === cat;
@@ -487,10 +489,10 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                   setCategory(cat);
                   setFitTrigger((n) => n + 1);
                 }}
-                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold shadow-sm transition ${
+                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-medium shadow-xs transition ${
                   active
-                    ? 'bg-slate-950 text-cyan-300 ring-1 ring-cyan-400/50'
-                    : 'bg-white/90 text-slate-700 backdrop-blur-md'
+                    ? 'bg-[#111315] text-white'
+                    : 'bg-white/95 text-[#3E434B] ring-1 ring-black/8'
                 }`}
               >
                 {cat}
@@ -500,19 +502,19 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
         </div>
       </div>
 
-      {/* MOBILE: FLOATING FIT ALL BUTTON (opposite Map Style Switcher) */}
+      {/* MOBILE: FIT ALL BUTTON */}
       {mobileView === 'map' && (
         <button
           type="button"
           onClick={() => setFitTrigger((n) => n + 1)}
-          className="glass-dark absolute bottom-[174px] left-3 z-20 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-bold text-white lg:hidden"
+          className="glass-dark absolute bottom-[174px] left-3 z-20 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-semibold text-white lg:hidden"
         >
           <RotateCcw className="h-3 w-3 text-cyan-300" />
           Fit All
         </button>
       )}
 
-      {/* MOBILE: MAP VIEW FLOATING "PEEK & SNAP" SPOTLIGHT CARD */}
+      {/* MOBILE: MAP VIEW PEEK CARD */}
       {mobileView === 'map' && (
         <div className="pointer-events-none absolute inset-x-3 bottom-[78px] z-20 lg:hidden">
           <div
@@ -522,10 +524,10 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
             onKeyDown={(e) => {
               if (e.key === 'Enter') setMobileSheetOpen(true);
             }}
-            className="glass-panel pointer-events-auto flex items-center gap-3 rounded-3xl p-3 active:scale-[0.99] transition"
+            className="glass-panel pointer-events-auto flex items-center gap-3 rounded-2xl p-3 active:scale-[0.99] transition"
           >
             <div
-              className={`h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br ${selectedPhoto.fallbackGradient}`}
+              className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br ${selectedPhoto.fallbackGradient}`}
             >
               <img
                 src={selectedPhoto.url}
@@ -544,24 +546,26 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold text-sky-700">
-                <span>{selectedPlace.category}</span>
-                <span>•</span>
-                <span>
+              <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-[#5C616A]">
+                <span className="font-semibold text-[#0D6E82]">
+                  {selectedPlace.category}
+                </span>
+                <span>·</span>
+                <span className="font-mono-num">
                   {activeRouteEstimate.isSamePoint
-                    ? 'Base Pin'
-                    : `${activeRouteEstimate.distanceText}`}
+                    ? 'Start pin'
+                    : activeRouteEstimate.distanceText}
                 </span>
                 {selectedPlace.rating && (
                   <>
-                    <span>•</span>
-                    <span className="text-amber-700">
+                    <span>·</span>
+                    <span className="font-semibold text-[#111315]">
                       {selectedPlace.rating.toFixed(1)}★
                     </span>
                   </>
                 )}
               </div>
-              <h3 className="truncate font-display text-sm font-bold text-slate-900">
+              <h3 className="truncate text-sm font-semibold text-[#111315]">
                 {selectedPlace.name}
               </h3>
               <div className="mt-1.5 flex items-center gap-1.5">
@@ -579,25 +583,23 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                   target="_blank"
                   rel="noopener"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700"
+                  className="inline-flex items-center gap-1 rounded-md bg-[#F2F0EB] px-2 py-1 text-[10.5px] font-medium text-[#111315]"
                 >
                   <Camera className="h-3 w-3" />
-                  Latest Photos
+                  Photos
                 </a>
               </div>
             </div>
 
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-950 text-cyan-300">
-              <ChevronRight className="h-4 w-4" />
-            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#8A8F98]" />
           </div>
         </div>
       )}
 
-      {/* MOBILE: FULL-SCREEN LIST OVERLAY SHEET */}
+      {/* MOBILE: FULL-SCREEN LIST OVERLAY */}
       {mobileView === 'list' && (
-        <div className="absolute inset-0 z-10 overflow-y-auto bg-[#eef3f9]/95 px-3 pb-28 pt-[152px] backdrop-blur-md lg:hidden coastal-scroll">
-          <div className="space-y-2.5">
+        <div className="absolute inset-0 z-10 overflow-y-auto bg-[#F7F6F2] px-3 pb-28 pt-[152px] lg:hidden coastal-scroll">
+          <div className="overflow-hidden rounded-2xl border border-black/8 bg-white divide-y divide-black/7">
             {filteredPlaces.map((place, idx) => {
               const est = estimateTravelBetween(originPlace, place);
               const photo = place.photos[0];
@@ -613,11 +615,11 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleSelectPlace(place.id, true);
                   }}
-                  className="bento-card rounded-2xl p-3"
+                  className="p-3.5 active:bg-[#F7F6F2]"
                 >
                   <div className="flex gap-3">
                     <div
-                      className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br ${photo.fallbackGradient}`}
+                      className={`relative h-[74px] w-[74px] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${photo.fallbackGradient}`}
                     >
                       <img
                         src={photo.url}
@@ -634,19 +636,22 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                         }}
                         className="h-full w-full object-cover"
                       />
-                      <span className="absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-950/85 px-1 text-[10px] font-bold text-white">
+                      <span className="font-mono-num absolute left-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded bg-black/75 px-1 text-[10px] font-semibold text-white">
                         {idx + 1}
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-display text-sm font-bold text-slate-900">
+                      <h3 className="text-sm font-semibold text-[#111315]">
                         {place.name}
                       </h3>
-                      <p className="mt-0.5 text-[11px] font-semibold text-sky-700">
-                        {place.category} • {place.area} •{' '}
+                      <p className="mt-0.5 text-[11px] text-[#5C616A]">
+                        <span className="font-medium text-[#0D6E82]">
+                          {place.category}
+                        </span>{' '}
+                        · {place.area} ·{' '}
                         {est.isSamePoint ? 'Start' : est.distanceText}
                       </p>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-slate-600">
+                      <p className="mt-0.5 line-clamp-1 text-xs text-[#5C616A]">
                         {place.tagline}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -664,10 +669,10 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                           target="_blank"
                           rel="noopener"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#F2F0EB] px-2 py-1 text-[10.5px] font-medium text-[#111315]"
                         >
                           <Camera className="h-3 w-3" />
-                          Latest Photos (Google Maps)
+                          Latest Photos
                         </a>
                       </div>
                     </div>
@@ -682,14 +687,14 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
       {/* MOBILE SLIDE-UP BOTTOM SHEET */}
       {mobileSheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-slate-950/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-black/50 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
-            className="animate-panel max-h-[86vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-10 shadow-2xl coastal-scroll"
+            className="animate-panel max-h-[86vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-10 shadow-2xl coastal-scroll"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-300" />
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-black/15" />
             <PlaceDetailCard
               place={selectedPlace}
               routeEstimate={activeRouteEstimate}

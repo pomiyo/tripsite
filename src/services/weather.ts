@@ -11,6 +11,8 @@ export const SANTA_FE_COORDS = {
   lon: 123.809,
 };
 
+const WEATHER_CACHE_STORAGE_KEY = 'bantayan2027_weather_cache_v1';
+
 /** Build fallback outlook labeled with the user's selected 3 trip dates */
 export function buildFallbackWeather(
   tripDates: TripDates = DEFAULT_TRIP_DATES
@@ -113,10 +115,36 @@ function formatWaveHeight(meters: number | null | undefined): {
   };
 }
 
+function loadCachedWeather(tripDates: TripDates): WeatherState | null {
+  try {
+    const raw = localStorage.getItem(WEATHER_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { key: string; state: WeatherState };
+    const key = `${tripDates[1]}|${tripDates[2]}|${tripDates[3]}`;
+    if (parsed?.key === key && parsed?.state?.days?.length === 3) {
+      return {
+        ...parsed.state,
+        updatedAt: `${parsed.state.updatedAt} (Offline Cache)`,
+      };
+    }
+  } catch {}
+  return null;
+}
+
+function saveCachedWeather(tripDates: TripDates, state: WeatherState): void {
+  try {
+    const key = `${tripDates[1]}|${tripDates[2]}|${tripDates[3]}`;
+    localStorage.setItem(
+      WEATHER_CACHE_STORAGE_KEY,
+      JSON.stringify({ key, state })
+    );
+  } catch {}
+}
+
 /**
  * Fetches live forecast & marine wave data from Open-Meteo (free, no API key)
  * for Santa Fe (11.1536, 123.8090) matching the user's selected trip dates.
- * Automatically falls back to the curated outlook if outside Open-Meteo's 16-day window.
+ * Automatically falls back to cached live weather when offline, or curated outlook if outside Open-Meteo's 16-day window.
  */
 export async function fetchSantaFeWeather(
   tripDates: TripDates = DEFAULT_TRIP_DATES
@@ -139,7 +167,7 @@ export async function fetchSantaFeWeather(
       fetch(marineUrl, { signal: AbortSignal.timeout(6500) }).catch(() => null),
     ]);
 
-    if (!wRes.ok) return fallback;
+    if (!wRes.ok) return loadCachedWeather(tripDates) ?? fallback;
     const wData = await wRes.json();
     const mData = mRes && mRes.ok ? await mRes.json() : null;
 
@@ -183,13 +211,15 @@ export async function fetchSantaFeWeather(
       minute: '2-digit',
     });
 
-    return {
+    const liveState: WeatherState = {
       source: 'open-meteo-live',
       updatedAt: `Live Open-Meteo • ${nowStr}`,
       note: 'Live weather & marine forecast for Santa Fe (11.1536°N, 123.8090°E) via Open-Meteo. Always cross-check PAGASA Gale Warnings before boarding ferries or boats.',
       days,
     };
+    saveCachedWeather(tripDates, liveState);
+    return liveState;
   } catch {
-    return fallback;
+    return loadCachedWeather(tripDates) ?? fallback;
   }
 }

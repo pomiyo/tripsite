@@ -17,16 +17,13 @@ import {
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
-  PencilRuler,
   Plus,
   RotateCcw,
   Route,
   Search,
   Ship,
-  Sparkles,
   Star,
   StickyNote,
-  Ticket,
   Trash2,
   X,
 } from 'lucide-react';
@@ -38,7 +35,6 @@ import {
   computeDayRouteStats,
   countCustomStops,
   createEmptyCustomPlan,
-  DAY_META,
   estimateCustomPlanFees,
   formatCustomPlanForChat,
   getAutoWarningsForPlace,
@@ -165,12 +161,12 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
           [p2.lat, p2.lng],
         ],
         dashed: isSea,
-        color: isSea ? '#06b6d4' : DAY_META[activeDay].themeColor,
-        label: `${leg.estimate.distanceText} • ${leg.estimate.durationText}`,
+        color: isSea ? '#0D6E82' : '#111315',
+        label: `${leg.estimate.distanceText} · ${leg.estimate.durationText}`,
       });
     }
     return lines;
-  }, [dayStops, routeStats, activeDay]);
+  }, [dayStops, routeStats]);
 
   const pickerPlaces = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();
@@ -278,39 +274,37 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   }, [routeStats]);
 
   const modeSwitcherBar = (
-    <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-950/90 p-1 text-[11px] font-bold">
+    <div className="grid grid-cols-2 rounded-lg bg-[#F1EFE9] p-0.5 text-xs font-medium">
       <button
         type="button"
         onClick={onSwitchToRecommended}
-        className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+        className="rounded-md px-3 py-1.5 text-[#5C616A] transition hover:text-[#111315]"
       >
-        <Sparkles className="h-3.5 w-3.5" />
         Recommended
       </button>
       <button
         type="button"
-        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 px-3 py-1.5 text-slate-950 shadow-xs"
+        className="rounded-md bg-white px-3 py-1.5 font-semibold text-[#111315] shadow-2xs"
       >
-        <PencilRuler className="h-3.5 w-3.5" />
         Custom ({totalStops})
       </button>
     </div>
   );
 
   const builderBody = (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Shared Link Banner */}
       {isViewingShared && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs">
-          <p className="flex items-center gap-1.5 font-bold text-amber-950">
-            <Download className="h-3.5 w-3.5 text-amber-700" />
+        <div className="border-l-2 border-[#0D6E82] bg-[#FAF9F6] p-3 text-xs">
+          <p className="flex items-center gap-1.5 font-semibold text-[#111315]">
+            <Download className="h-3.5 w-3.5 text-[#0D6E82]" />
             Viewing shared group itinerary — Save to My Device
           </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={onSaveSharedToDevice}
-              className="inline-flex items-center gap-1 rounded-xl bg-sky-600 px-3 py-1.5 text-[11px] font-bold text-white"
+              className="inline-flex items-center gap-1 rounded-md bg-[#111315] px-3 py-1.5 text-[11px] font-semibold text-white"
             >
               <Check className="h-3 w-3" />
               Save to My Device
@@ -318,7 +312,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
             <button
               type="button"
               onClick={onDismissShared}
-              className="rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-amber-900"
+              className="rounded-md border border-black/12 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#5C616A]"
             >
               Use My Saved Plan
             </button>
@@ -328,24 +322,23 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
       {/* Empty State Quick-Start */}
       {emptyAll && !startedBlank ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <h3 className="mt-3 font-display text-lg font-bold text-slate-900">
-            Build Your Custom Bantayan Plan
+        <div className="py-6 text-center">
+          <h3 className="font-editorial text-[28px] leading-tight text-[#111315]">
+            Build Your Own Route
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            Customize stops across{' '}
-            <strong>{formatTripRange(tripDates)}</strong>, see live routes &
-            fees for <strong>{travelers} pax</strong>, and share one link with
-            your group.
+          <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-[#5C616A]">
+            Arrange stops across{' '}
+            <strong className="text-[#111315]">
+              {formatTripRange(tripDates)}
+            </strong>{' '}
+            for <strong className="text-[#111315]">{travelers} pax</strong>,
+            check distances and fees live, then share one link with the group.
           </p>
-          <div className="mt-4 flex flex-col gap-2">
+          <div className="mt-5 flex flex-col gap-2">
             <button
               type="button"
               onClick={handleCopyRecommended}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111315] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#252A30]"
             >
               <Copy className="h-3.5 w-3.5" />
               Copy Recommended Plan to Edit
@@ -356,17 +349,17 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 setStartedBlank(true);
                 setPickerOpen(true);
               }}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-black/12 bg-white px-4 py-2.5 text-xs font-semibold text-[#111315] transition hover:bg-[#F7F6F2]"
             >
-              <Plus className="h-3.5 w-3.5 text-sky-600" />
+              <Plus className="h-3.5 w-3.5 text-[#0D6E82]" />
               Start Blank
             </button>
           </div>
         </div>
       ) : (
         <>
-          {/* Day Selector + Share / Chat / Reset */}
-          <div className="grid grid-cols-3 gap-1.5">
+          {/* Day Tabs */}
+          <div className="grid grid-cols-3 border-b border-black/8">
             {([1, 2, 3] as TripDay[]).map((d) => {
               const active = d === activeDay;
               return (
@@ -377,48 +370,41 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     setActiveDay(d);
                     setFitTrigger(`custom-${d}-${Date.now()}`);
                   }}
-                  className={`rounded-xl px-2.5 py-2 text-left transition ${
+                  className={`relative px-2 py-2.5 text-left transition ${
                     active
-                      ? 'bg-sky-600 text-white shadow-xs'
-                      : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/80'
+                      ? 'text-[#111315]'
+                      : 'text-[#8A8F98] hover:text-[#3E434B]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold">Day {d}</span>
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                        active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-white text-slate-600'
-                      }`}
-                    >
+                    <span className="text-xs font-semibold">Day {d}</span>
+                    <span className="font-mono-num text-[10px] text-[#8A8F98]">
                       {plan[d].length}
                     </span>
                   </div>
-                  <span
-                    className={`block truncate text-[10px] ${
-                      active ? 'text-sky-100' : 'text-slate-500'
-                    }`}
-                  >
+                  <span className="block truncate text-[10.5px]">
                     {formatDayShort(tripDates[d])}
                   </span>
+                  {active && (
+                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#111315]" />
+                  )}
                 </button>
               );
             })}
           </div>
 
-          {/* Share / Chat / Load / Reset Toolbar */}
+          {/* Share / Chat / Reset Actions */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={handleCopyShareLink}
               disabled={totalStops === 0}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-[11px] font-bold text-cyan-300 transition hover:bg-slate-800 disabled:opacity-40"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#111315] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#252A30] disabled:opacity-35"
             >
               {copiedLink ? (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  Link Copied!
+                  Link Copied
                 </>
               ) : (
                 <>
@@ -431,16 +417,16 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               type="button"
               onClick={handleCopyChatSummary}
               disabled={totalStops === 0}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-bold text-sky-900 transition hover:bg-sky-100 disabled:opacity-40"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 py-2 text-[11px] font-semibold text-[#111315] transition hover:bg-[#F7F6F2] disabled:opacity-35"
             >
               {copiedChat ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-700" />
-                  Copied!
+                  <Check className="h-3.5 w-3.5 text-[#157F53]" />
+                  Copied
                 </>
               ) : (
                 <>
-                  <MessageSquareText className="h-3.5 w-3.5 text-sky-600" />
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#0D6E82]" />
                   Copy for Chat
                 </>
               )}
@@ -451,44 +437,44 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 type="button"
                 onClick={() => setConfirmReset(true)}
                 title="Reset custom itinerary"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-[#8A8F98] transition hover:border-[#B42318]/40 hover:text-[#B42318]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
             ) : (
-              <div className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-2 py-1 text-[10px]">
+              <div className="inline-flex items-center gap-1 rounded-lg border border-[#B42318]/30 bg-[#B42318]/5 px-2 py-1 text-[10.5px]">
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="rounded-lg bg-rose-600 px-2 py-0.5 font-bold text-white"
+                  className="rounded bg-[#B42318] px-2 py-0.5 font-semibold text-white"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="rounded-lg bg-white px-2 py-0.5 font-semibold text-slate-600"
+                  className="rounded px-1.5 py-0.5 font-medium text-[#5C616A]"
                 >
-                  No
+                  Cancel
                 </button>
               </div>
             )}
           </div>
 
-          {/* Day Route Distance Header + Inline Date Picker + Add a Place */}
-          <div className="space-y-2 rounded-2xl border border-sky-200/80 bg-sky-50/75 px-3 py-2.5">
+          {/* Day Header + Distance + Date + Add Button */}
+          <div className="space-y-2 border-y border-black/8 py-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                <p className="text-[11px] font-medium text-[#0D6E82]">
                   {formatDayFull(tripDates[activeDay])}
                 </p>
-                <p className="truncate text-xs font-bold text-slate-900">
-                  <Route className="mr-1 inline h-3.5 w-3.5 text-sky-600" />
+                <p className="font-mono-num mt-0.5 truncate text-xs font-semibold text-[#111315]">
+                  <Route className="mr-1 inline h-3.5 w-3.5 text-[#0D6E82]" />
                   {totalDistanceLabel}
                   {routeStats.totalMinutes > 0 && (
-                    <span className="font-medium text-slate-600">
+                    <span className="font-normal text-[#5C616A]">
                       {' '}
-                      • ~{routeStats.totalMinutes} min
+                      · ~{routeStats.totalMinutes} min
                     </span>
                   )}
                 </p>
@@ -496,23 +482,22 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-sky-600 px-3 py-2 text-[11px] font-bold text-white shadow-xs hover:bg-sky-700"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0D6E82] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0A5A6B]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Place
               </button>
             </div>
-            <div className="flex items-center justify-between gap-2 border-t border-sky-200/60 pt-1.5 text-[10px]">
+
+            <div className="flex items-center justify-between gap-2 text-[11px]">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-sky-900">
-                  Day {activeDay} Date:
-                </span>
+                <span className="text-[#5C616A]">Date:</span>
                 <input
                   type="date"
                   value={tripDates[activeDay]}
                   onChange={(e) => onChangeDayDate(activeDay, e.target.value)}
                   aria-label={`Day ${activeDay} date`}
-                  className="rounded-lg border border-sky-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
+                  className="rounded-md border border-black/10 bg-[#FAF9F6] px-2 py-0.5 text-[11px] font-medium text-[#111315] focus:border-[#0D6E82] focus:outline-none"
                 />
               </div>
               {dayStops.length > 0 && (
@@ -521,231 +506,245 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   onClick={() =>
                     setFitTrigger(`custom-${activeDay}-${Date.now()}`)
                   }
-                  className="inline-flex items-center gap-1 font-bold text-sky-700 hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-[#0D6E82] hover:underline"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  Fit Route
+                  Fit route
                 </button>
               )}
             </div>
           </div>
 
-          {/* Stops List */}
+          {/* Stops Timeline */}
           {dayStops.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white/75 p-5 text-center text-xs text-slate-500">
-              No stops on Day {activeDay} yet — tap <strong>Add Place</strong>{' '}
-              above or <strong>+ Add to Trip</strong> in Explore.
+            <div className="rounded-xl border border-dashed border-black/15 py-8 px-4 text-center text-xs text-[#5C616A]">
+              No stops on Day {activeDay} yet — click{' '}
+              <strong className="text-[#111315]">Add Place</strong> above or{' '}
+              <strong className="text-[#111315]">Add to Trip</strong> from
+              Explore.
             </div>
           ) : (
-            <div className="space-y-2">
-              {dayStops.map((stop, idx) => {
-                const place = PLACES_BY_ID[stop.placeId];
-                if (!place) return null;
-                const isSelected = activeStop?.uid === stop.uid;
-                const prevLeg = idx > 0 ? routeStats.legs[idx - 1] : null;
-                const LegIcon = prevLeg
-                  ? MODE_ICON[prevLeg.estimate.mode]
-                  : Footprints;
-                const warnings = getAutoWarningsForPlace(place);
+            <div className="relative pl-5">
+              <div className="absolute bottom-4 left-[11px] top-3 w-px bg-black/12" />
 
-                return (
-                  <div key={stop.uid} className="space-y-1.5">
-                    {prevLeg && (
-                      <div className="ml-4 flex items-center gap-2 border-l-2 border-dashed border-sky-300/80 py-0.5 pl-3">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-sky-200/70">
-                          <LegIcon className="h-3 w-3" />
-                          {prevLeg.estimate.isSamePoint
-                            ? 'Same spot (0 m)'
-                            : `${prevLeg.estimate.distanceText} • ${prevLeg.estimate.durationText}`}
-                        </span>
-                      </div>
-                    )}
+              <div className="space-y-1">
+                {dayStops.map((stop, idx) => {
+                  const place = PLACES_BY_ID[stop.placeId];
+                  if (!place) return null;
+                  const isSelected = activeStop?.uid === stop.uid;
+                  const prevLeg = idx > 0 ? routeStats.legs[idx - 1] : null;
+                  const LegIcon = prevLeg
+                    ? MODE_ICON[prevLeg.estimate.mode]
+                    : Footprints;
+                  const warnings = getAutoWarningsForPlace(place);
 
-                    <div
-                      draggable
-                      onDragStart={() => setDragIndex(idx)}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setDragOverIndex(idx);
-                      }}
-                      onDrop={() => {
-                        if (dragIndex !== null && dragIndex !== idx)
-                          reorderStop(dragIndex, idx);
-                        setDragIndex(null);
-                        setDragOverIndex(null);
-                      }}
-                      onDragEnd={() => {
-                        setDragIndex(null);
-                        setDragOverIndex(null);
-                      }}
-                      onClick={() => setSelectedStopUid(stop.uid)}
-                      className={`rounded-2xl border p-3 transition-all ${
-                        isSelected
-                          ? 'border-sky-500 bg-white shadow-md ring-2 ring-sky-500/20'
-                          : 'border-slate-200/80 bg-white/90 hover:border-sky-300'
-                      } ${
-                        dragOverIndex === idx && dragIndex !== idx
-                          ? 'ring-2 ring-indigo-400'
-                          : ''
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 items-start gap-2">
-                          <GripVertical className="mt-1 hidden h-3.5 w-3.5 cursor-grab text-slate-300 lg:block" />
-                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-950 text-[11px] font-bold text-cyan-300">
-                            {idx + 1}
+                  return (
+                    <div key={stop.uid}>
+                      {prevLeg && (
+                        <div className="flex items-center gap-1.5 py-1.5 pl-2 text-[10.5px] text-[#8A8F98]">
+                          <LegIcon className="h-3 w-3 text-[#0D6E82]" />
+                          <span className="font-mono-num">
+                            {prevLeg.estimate.isSamePoint
+                              ? 'Same spot (0 m)'
+                              : `${prevLeg.estimate.distanceText} · ${prevLeg.estimate.durationText}`}
                           </span>
-                          <div className="min-w-0">
+                        </div>
+                      )}
+
+                      <div
+                        draggable
+                        onDragStart={() => setDragIndex(idx)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragOverIndex(idx);
+                        }}
+                        onDrop={() => {
+                          if (dragIndex !== null && dragIndex !== idx)
+                            reorderStop(dragIndex, idx);
+                          setDragIndex(null);
+                          setDragOverIndex(null);
+                        }}
+                        onDragEnd={() => {
+                          setDragIndex(null);
+                          setDragOverIndex(null);
+                        }}
+                        onClick={() => setSelectedStopUid(stop.uid)}
+                        className={`relative rounded-xl border p-3 transition-colors ${
+                          isSelected
+                            ? 'border-black/15 bg-[#F7F6F2]'
+                            : 'border-black/8 bg-white hover:border-black/15'
+                        } ${
+                          dragOverIndex === idx && dragIndex !== idx
+                            ? 'ring-2 ring-[#0D6E82]'
+                            : ''
+                        }`}
+                      >
+                        <span
+                          className={`font-mono-num absolute -left-[20px] top-3.5 flex h-[22px] w-[22px] items-center justify-center rounded-full text-[10px] font-semibold text-white ring-4 ring-white ${
+                            isSelected ? 'bg-[#0D6E82]' : 'bg-[#111315]'
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 items-start gap-1.5">
+                            <GripVertical className="mt-0.5 hidden h-3.5 w-3.5 cursor-grab text-black/20 lg:block" />
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedStopUid(stop.uid);
+                                  setDesktopDetailOpen(true);
+                                  setMobileSheetOpen(true);
+                                }}
+                                className="truncate text-left text-[13.5px] font-semibold text-[#111315] hover:text-[#0D6E82]"
+                              >
+                                {place.name}
+                              </button>
+                              <p className="text-[10.5px] text-[#5C616A]">
+                                <span className="font-medium text-[#0D6E82]">
+                                  {place.category}
+                                </span>{' '}
+                                · {place.feeShort}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div
+                            className="flex shrink-0 items-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedStopUid(stop.uid);
-                                setDesktopDetailOpen(true);
-                                setMobileSheetOpen(true);
-                              }}
-                              className="truncate text-left font-display text-sm font-bold text-slate-900 hover:text-sky-600"
+                              onClick={() => reorderStop(idx, idx - 1)}
+                              disabled={idx === 0}
+                              aria-label="Move stop up"
+                              className="flex h-6 w-6 items-center justify-center rounded text-[#5C616A] hover:bg-black/5 disabled:opacity-30"
                             >
-                              {place.name}
+                              <ArrowUp className="h-3 w-3" />
                             </button>
-                            <p className="text-[10px] text-slate-500">
-                              <span className="font-semibold text-sky-700">
-                                {place.category}
-                              </span>{' '}
-                              • {place.feeShort}
-                            </p>
+                            <button
+                              type="button"
+                              onClick={() => reorderStop(idx, idx + 1)}
+                              disabled={idx === dayStops.length - 1}
+                              aria-label="Move stop down"
+                              className="flex h-6 w-6 items-center justify-center rounded text-[#5C616A] hover:bg-black/5 disabled:opacity-30"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+                            <select
+                              value={activeDay}
+                              onChange={(e) =>
+                                moveStopToDay(
+                                  stop.uid,
+                                  Number(e.target.value) as TripDay
+                                )
+                              }
+                              aria-label="Move to day"
+                              className="h-6 rounded border border-black/10 bg-white px-1 text-[10px] font-semibold text-[#111315] outline-none"
+                            >
+                              <option value={1}>D1</option>
+                              <option value={2}>D2</option>
+                              <option value={3}>D3</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => removeStop(stop.uid)}
+                              aria-label="Remove stop"
+                              className="flex h-6 w-6 items-center justify-center rounded text-[#8A8F98] hover:bg-[#B42318]/10 hover:text-[#B42318]"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
                           </div>
                         </div>
 
+                        {/* Time + Note */}
                         <div
-                          className="flex shrink-0 items-center gap-1"
+                          className="mt-2.5 grid grid-cols-12 gap-1.5"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <button
-                            type="button"
-                            onClick={() => reorderStop(idx, idx - 1)}
-                            disabled={idx === 0}
-                            aria-label="Move stop up"
-                            className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-slate-600 disabled:opacity-35"
-                          >
-                            <ArrowUp className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => reorderStop(idx, idx + 1)}
-                            disabled={idx === dayStops.length - 1}
-                            aria-label="Move stop down"
-                            className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-slate-600 disabled:opacity-35"
-                          >
-                            <ArrowDown className="h-3 w-3" />
-                          </button>
-                          <select
-                            value={activeDay}
-                            onChange={(e) =>
-                              moveStopToDay(
-                                stop.uid,
-                                Number(e.target.value) as TripDay
-                              )
-                            }
-                            aria-label="Move to day"
-                            className="h-6 rounded-lg bg-slate-100 px-1 text-[10px] font-bold text-slate-700 outline-none"
-                          >
-                            <option value={1}>D1</option>
-                            <option value={2}>D2</option>
-                            <option value={3}>D3</option>
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => removeStop(stop.uid)}
-                            aria-label="Remove stop"
-                            className="flex h-6 w-6 items-center justify-center rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
+                          <div className="relative col-span-5">
+                            <Clock className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[#8A8F98]" />
+                            <input
+                              type="text"
+                              value={stop.time || ''}
+                              onChange={(e) =>
+                                updateStopField(
+                                  stop.uid,
+                                  'time',
+                                  e.target.value
+                                )
+                              }
+                              placeholder="9:00 AM"
+                              className="w-full rounded-md border border-black/10 bg-white py-1 pl-6 pr-1.5 text-[11px] text-[#111315] focus:border-[#0D6E82] focus:outline-none"
+                            />
+                          </div>
+                          <div className="relative col-span-7">
+                            <StickyNote className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[#8A8F98]" />
+                            <input
+                              type="text"
+                              value={stop.note || ''}
+                              onChange={(e) =>
+                                updateStopField(
+                                  stop.uid,
+                                  'note',
+                                  e.target.value
+                                )
+                              }
+                              placeholder="Lunch / Sunset note"
+                              className="w-full rounded-md border border-black/10 bg-white py-1 pl-6 pr-1.5 text-[11px] text-[#111315] focus:border-[#0D6E82] focus:outline-none"
+                            />
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Time + Note */}
-                      <div
-                        className="mt-2 grid grid-cols-12 gap-1.5"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="relative col-span-5">
-                          <Clock className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
-                          <input
-                            type="text"
-                            value={stop.time || ''}
-                            onChange={(e) =>
-                              updateStopField(stop.uid, 'time', e.target.value)
-                            }
-                            placeholder="9:00 AM"
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1 pl-6 pr-1.5 text-[11px] text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div className="relative col-span-7">
-                          <StickyNote className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
-                          <input
-                            type="text"
-                            value={stop.note || ''}
-                            onChange={(e) =>
-                              updateStopField(stop.uid, 'note', e.target.value)
-                            }
-                            placeholder="Lunch / Sunset note"
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1 pl-6 pr-1.5 text-[11px] text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none"
-                          />
-                        </div>
+                        {warnings.length > 0 && (
+                          <div className="mt-2 space-y-0.5">
+                            {warnings.map((w, wi) => (
+                              <p
+                                key={wi}
+                                className={`flex items-center gap-1 text-[10.5px] font-medium ${
+                                  w.severity === 'danger'
+                                    ? 'text-[#B42318]'
+                                    : 'text-[#B45309]'
+                                }`}
+                              >
+                                <AlertTriangle className="h-3 w-3 shrink-0" />
+                                <span>{w.text}</span>
+                              </p>
+                            ))}
+                          </div>
+                        )}
                       </div>
-
-                      {warnings.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {warnings.map((w, wi) => (
-                            <span
-                              key={wi}
-                              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                                w.severity === 'danger'
-                                  ? 'bg-rose-50 text-rose-700'
-                                  : 'bg-amber-50 text-amber-800'
-                              }`}
-                            >
-                              <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-                              {w.text}
-                            </span>
-                          ))}
-                        </div>
-                      )}
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
 
-          {/* Fees Subtotal */}
-          <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Ticket className="h-4 w-4 text-sky-600" />
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
-                    Activity Fees ({travelers} Pax)
-                  </p>
-                  <p className="text-xs font-semibold text-slate-700">
-                    Entrance & Boat Subtotal
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="font-display text-base font-bold tabular-nums text-slate-900">
-                  {feesSummary.items.length > 0
-                    ? `${fmtRange(feesSummary.perPaxMin, feesSummary.perPaxMax)}/pax`
-                    : '₱0'}
+          {/* Fees Subtotal Row */}
+          <div className="flex items-center justify-between border-t border-black/8 pt-3.5 text-xs">
+            <div>
+              <p className="font-semibold text-[#111315]">
+                Entrance & Boat Subtotal
+              </p>
+              <p className="text-[11px] text-[#5C616A]">
+                Estimated for {travelers} pax
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="font-mono-num text-sm font-semibold text-[#111315]">
+                {feesSummary.items.length > 0
+                  ? `${fmtRange(feesSummary.perPaxMin, feesSummary.perPaxMax)}/pax`
+                  : '₱0'}
+              </p>
+              {feesSummary.items.length > 0 && (
+                <p className="font-mono-num text-[10.5px] text-[#5C616A]">
+                  {fmtRange(feesSummary.groupMin, feesSummary.groupMax)} group
                 </p>
-                {feesSummary.items.length > 0 && (
-                  <p className="text-[10px] font-medium tabular-nums text-slate-500">
-                    {fmtRange(feesSummary.groupMin, feesSummary.groupMax)} group
-                  </p>
-                )}
-              </div>
+              )}
             </div>
           </div>
         </>
@@ -771,7 +770,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
           fitAllTrigger={fitTrigger}
           overlayPadding={{
             left: desktopLeftOpen ? 440 : 48,
-            right: desktopDetailOpen ? 420 : 48,
+            right: desktopDetailOpen ? 416 : 48,
             top: 90,
             bottom: 110,
           }}
@@ -783,43 +782,43 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
         <button
           type="button"
           onClick={() => setDesktopLeftOpen(true)}
-          className="glass-dark absolute left-4 top-[72px] z-20 hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-bold text-white lg:inline-flex"
+          className="glass-dark absolute left-4 top-[72px] z-20 hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white lg:inline-flex"
         >
           <PanelLeftOpen className="h-4 w-4 text-cyan-300" />
           Open Custom Builder
         </button>
       )}
 
-      {/* DESKTOP: LEFT FLOATING GLASS CUSTOM BUILDER */}
+      {/* DESKTOP: LEFT CUSTOM BUILDER SHEET */}
       {desktopLeftOpen && (
-        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[415px] flex-col overflow-hidden rounded-3xl lg:flex xl:w-[440px]">
-          <div className="flex items-center gap-2 border-b border-slate-200/70 bg-white/60 p-3.5">
+        <aside className="glass-panel animate-panel absolute bottom-[82px] left-4 top-[70px] z-20 hidden w-[410px] flex-col overflow-hidden rounded-2xl bg-white lg:flex xl:w-[432px]">
+          <div className="flex items-center gap-2 border-b border-black/8 bg-white px-4 py-3.5">
             <div className="flex-1">{modeSwitcherBar}</div>
             <button
               type="button"
               onClick={() => setDesktopLeftOpen(false)}
               title="Hide builder for full map"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border border-slate-200/90 bg-white text-slate-600 hover:text-slate-900"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white text-[#5C616A] hover:text-[#111315]"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-3.5 coastal-scroll">
+          <div className="flex-1 overflow-y-auto px-4 py-3.5 coastal-scroll">
             {builderBody}
           </div>
         </aside>
       )}
 
-      {/* DESKTOP: RIGHT FLOATING SPOTLIGHT CARD */}
+      {/* DESKTOP: RIGHT SPOTLIGHT SHEET */}
       {desktopDetailOpen && activePlace && activeStop && (
-        <aside className="glass-panel animate-panel absolute bottom-[82px] right-4 top-[122px] z-20 hidden w-[385px] overflow-y-auto rounded-3xl p-4 lg:block xl:w-[410px] coastal-scroll">
+        <aside className="glass-panel animate-panel absolute bottom-[82px] right-4 top-[122px] z-20 hidden w-[380px] overflow-y-auto rounded-2xl p-4 lg:block xl:w-[400px] coastal-scroll">
           <PlaceDetailCard
             place={activePlace}
             onClose={() => setDesktopDetailOpen(false)}
             compactPhoto
             extraHeaderBadge={
-              <span className="inline-flex items-center rounded-full bg-slate-950 px-2.5 py-0.5 text-[10px] font-bold text-cyan-300">
-                Custom Day {activeDay} • #
+              <span className="font-mono-num text-[10.5px] font-semibold text-[#111315]">
+                · Custom Day {activeDay} #
                 {dayStops.findIndex((s) => s.uid === activeStop.uid) + 1}
               </span>
             }
@@ -829,21 +828,21 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
       {/* MOBILE FLOATING TOP BAR */}
       <div className="pointer-events-none absolute inset-x-3 top-[66px] z-20 lg:hidden">
-        <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-2xl p-1.5">
+        <div className="glass-panel pointer-events-auto flex items-center gap-2 rounded-xl p-1.5">
           <div className="flex-1">{modeSwitcherBar}</div>
           <button
             type="button"
             onClick={() => setMobileView((v) => (v === 'list' ? 'map' : 'list'))}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-slate-950 px-3 py-2 text-[11px] font-bold text-white"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#111315] px-3 py-1.5 text-[11px] font-semibold text-white"
           >
             {mobileView === 'list' ? (
               <>
-                <MapIcon className="h-3.5 w-3.5 text-cyan-300" />
+                <MapIcon className="h-3.5 w-3.5" />
                 Map
               </>
             ) : (
               <>
-                <List className="h-3.5 w-3.5 text-cyan-300" />
+                <List className="h-3.5 w-3.5" />
                 Edit
               </>
             )}
@@ -853,8 +852,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
       {/* MOBILE LIST OVERLAY */}
       {mobileView === 'list' && (
-        <div className="absolute inset-0 z-10 overflow-y-auto bg-[#eef3f9]/95 px-3 pb-28 pt-[124px] backdrop-blur-md lg:hidden coastal-scroll">
-          {builderBody}
+        <div className="absolute inset-0 z-10 overflow-y-auto bg-[#F7F6F2] px-3 pb-28 pt-[124px] lg:hidden coastal-scroll">
+          <div className="rounded-2xl border border-black/8 bg-white p-4">
+            {builderBody}
+          </div>
         </div>
       )}
 
@@ -864,19 +865,17 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
           <button
             type="button"
             onClick={() => setMobileSheetOpen(true)}
-            className="glass-panel pointer-events-auto flex w-full items-center justify-between gap-3 rounded-3xl p-3.5 text-left"
+            className="glass-panel pointer-events-auto flex w-full items-center justify-between gap-3 rounded-2xl p-3.5 text-left"
           >
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
-                Custom Day {activeDay} • {totalDistanceLabel}
+              <p className="font-mono-num text-[10.5px] font-medium text-[#0D6E82]">
+                Custom Day {activeDay} · {totalDistanceLabel}
               </p>
-              <p className="truncate font-display text-sm font-bold text-slate-900">
+              <p className="truncate text-sm font-semibold text-[#111315]">
                 {activePlace.name}
               </p>
             </div>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-950 text-cyan-300">
-              <ChevronRight className="h-4 w-4" />
-            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#8A8F98]" />
           </button>
         </div>
       )}
@@ -884,54 +883,54 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       {/* SEARCHABLE "ADD A PLACE" MODAL */}
       {pickerOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           onClick={() => setPickerOpen(false)}
         >
           <div
-            className="animate-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="animate-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-black/10 bg-white shadow-2xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
+            <div className="flex items-start justify-between border-b border-black/8 px-5 py-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
-                  Add to Day {activeDay} • {formatDayShort(tripDates[activeDay])}
+                <p className="text-[11px] font-medium text-[#0D6E82]">
+                  Add to Day {activeDay} · {formatDayShort(tripDates[activeDay])}
                 </p>
-                <h3 className="font-display text-lg font-bold text-slate-900">
-                  Pick from 37 Verified Bantayan Spots
+                <h3 className="font-editorial text-2xl text-[#111315]">
+                  Select from 37 Verified Spots
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-500 ring-1 ring-slate-200"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#5C616A] hover:bg-black/5"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-2.5 border-b border-slate-100 px-5 py-3">
+            <div className="space-y-2.5 border-b border-black/8 px-5 py-3">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F98]" />
                 <input
                   type="text"
                   value={pickerSearch}
                   onChange={(e) => setPickerSearch(e.target.value)}
-                  placeholder="Search places (e.g., Ruins, Virgin Island, Burrito, Cafe)..."
+                  placeholder="Search places (e.g., Ruins, Virgin Island, Burrito, Cafe)…"
                   autoFocus
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs text-slate-800 focus:border-sky-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-black/12 bg-[#FAF9F6] py-2 pl-9 pr-8 text-xs text-[#111315] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 coastal-scroll">
+              <div className="flex items-center gap-1 overflow-x-auto pb-0.5 coastal-scroll">
                 {PLACE_CATEGORIES.map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => setPickerCategory(cat)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                    className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                       pickerCategory === cat
-                        ? 'bg-slate-950 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-[#111315] text-white'
+                        : 'text-[#5C616A] hover:bg-black/5'
                     }`}
                   >
                     {cat}
@@ -940,7 +939,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 space-y-2 overflow-y-auto p-4 coastal-scroll">
+            <div className="flex-1 divide-y divide-black/7 overflow-y-auto px-5 coastal-scroll">
               {pickerPlaces.map((place) => {
                 const alreadyInDay = dayStops.some(
                   (s) => s.placeId === place.id
@@ -949,11 +948,11 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                 return (
                   <div
                     key={place.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-2.5 hover:border-sky-300 hover:bg-white"
+                    className="flex items-center justify-between gap-3 py-3"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div
-                        className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br ${photo.fallbackGradient}`}
+                        className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${photo.fallbackGradient}`}
                       >
                         <img
                           src={photo.url}
@@ -972,20 +971,20 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                         />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate font-display text-sm font-bold text-slate-900">
+                        <p className="truncate text-sm font-semibold text-[#111315]">
                           {place.name}
                         </p>
-                        <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-[#5C616A]">
                           {place.rating && (
-                            <span className="inline-flex items-center gap-0.5 font-bold text-amber-700">
-                              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            <span className="inline-flex items-center gap-0.5 font-semibold text-[#111315]">
+                              <Star className="h-2.5 w-2.5 fill-[#111315] text-[#111315]" />
                               {place.rating.toFixed(1)}
                             </span>
                           )}
-                          <span className="font-semibold text-sky-700">
+                          <span className="font-medium text-[#0D6E82]">
                             {place.category}
                           </span>
-                          <span>•</span>
+                          <span>·</span>
                           <span>{place.area}</span>
                         </div>
                       </div>
@@ -994,10 +993,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     <button
                       type="button"
                       onClick={() => addPlaceToActiveDay(place.id)}
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold transition ${
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                         alreadyInDay
-                          ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300'
-                          : 'bg-sky-600 text-white hover:bg-sky-700'
+                          ? 'bg-[#157F53]/10 text-[#157F53] ring-1 ring-[#157F53]/25'
+                          : 'bg-[#111315] text-white hover:bg-[#252A30]'
                       }`}
                     >
                       {alreadyInDay ? (
@@ -1017,14 +1016,16 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               })}
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3 text-xs">
-              <span className="text-slate-500">
-                Day {activeDay}: <strong>{dayStops.length}</strong> stops
+            <div className="flex items-center justify-between border-t border-black/8 bg-[#FAF9F6] px-5 py-3 text-xs">
+              <span className="text-[#5C616A]">
+                Day {activeDay}:{' '}
+                <strong className="text-[#111315]">{dayStops.length}</strong>{' '}
+                stops
               </span>
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="rounded-xl bg-slate-950 px-4 py-2 font-bold text-white"
+                className="rounded-lg bg-[#111315] px-4 py-1.5 font-semibold text-white"
               >
                 Done
               </button>
@@ -1036,19 +1037,19 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       {/* MOBILE BOTTOM SHEET */}
       {mobileSheetOpen && activePlace && activeStop && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-slate-950/50 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-black/50 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
-            className="animate-panel max-h-[86vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-10 shadow-2xl coastal-scroll"
+            className="animate-panel max-h-[86vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-10 shadow-2xl coastal-scroll"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-300" />
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-black/15" />
             <PlaceDetailCard
               place={activePlace}
               extraHeaderBadge={
-                <span className="inline-flex items-center rounded-full bg-slate-950 px-2.5 py-0.5 text-[10px] font-bold text-cyan-300">
-                  Custom Day {activeDay} • #
+                <span className="font-mono-num text-[10.5px] font-semibold text-[#111315]">
+                  · Custom Day {activeDay} #
                   {dayStops.findIndex((s) => s.uid === activeStop.uid) + 1}
                 </span>
               }

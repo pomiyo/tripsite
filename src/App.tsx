@@ -15,6 +15,7 @@ import {
   Sun,
   Users,
   Waves,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { BudgetCalculator } from './components/BudgetCalculator';
@@ -124,6 +125,9 @@ export const App: React.FC = () => {
   );
   const [dateModalOpen, setDateModalOpen] = useState<boolean>(false);
   const [sosModalOpen, setSosModalOpen] = useState<boolean>(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
 
   const [savedCustomPlan, setSavedCustomPlan] =
     useState<CustomPlan>(loadSavedCustomPlan);
@@ -143,6 +147,17 @@ export const App: React.FC = () => {
   const activeCustomPlan = sharedPlan ?? savedCustomPlan;
   const customStopCount = countCustomStops(activeCustomPlan);
   const isMapCanvasTab = activeTab === 'places' || activeTab === 'itinerary';
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const setTravelers = useCallback((next: number) => {
     const clamped = Math.max(1, Math.min(30, Math.round(next)));
@@ -341,10 +356,10 @@ export const App: React.FC = () => {
       className={
         isMapCanvasTab
           ? 'relative h-dvh w-screen overflow-hidden'
-          : 'relative min-h-dvh w-full'
+          : 'relative min-h-dvh w-full bg-[#F7F6F2]'
       }
     >
-      {/* FLOATING TOP SPATIAL HUD */}
+      {/* FLOATING TOP SPATIAL HUD (Preserved) */}
       <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:px-5">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2">
           {/* Left Floating Brand Pill + Clickable Custom Dates Chip */}
@@ -382,6 +397,16 @@ export const App: React.FC = () => {
                 <Sun className="h-3 w-3 text-cyan-300" />
                 {day1Weather.tempMin}–{day1Weather.tempMax}°C
               </button>
+            )}
+
+            {!isOnline && (
+              <span
+                title="You are offline — running from cached device storage"
+                className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-1 text-[10px] font-semibold text-amber-200"
+              >
+                <WifiOff className="h-3 w-3" />
+                <span className="hidden md:inline">Offline</span>
+              </span>
             )}
           </div>
 
@@ -439,7 +464,7 @@ export const App: React.FC = () => {
               </span>
             </div>
 
-            {/* Glowing Share Button */}
+            {/* Share Button */}
             <button
               type="button"
               onClick={handleShare}
@@ -488,7 +513,7 @@ export const App: React.FC = () => {
           )}
         </main>
       ) : (
-        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-20 sm:px-6 sm:pt-22 animate-panel">
+        <main className="mx-auto w-full max-w-[1160px] px-4 pb-32 pt-24 sm:px-8 sm:pt-26 animate-panel">
           {activeTab === 'budget' && (
             <BudgetCalculator
               travelers={travelers}
@@ -504,14 +529,17 @@ export const App: React.FC = () => {
               travelersCount={travelers}
               onChangeTravelers={setTravelers}
               tripDates={activeTripDates}
+              isOnline={isOnline}
             />
           )}
 
-          {/* Minimal Bento Footer */}
-          <footer className="mt-10 pb-2 text-center text-[11px] text-slate-400">
-            Bantayan Island Spatial Guide • {formatTripRange(activeTripDates)} •{' '}
-            {travelers} {travelers === 1 ? 'Traveler' : 'Travelers'} •
-            OpenStreetMap + Open-Meteo
+          {/* Editorial Colophon Footer */}
+          <footer className="mt-16 border-t border-black/8 pt-6 pb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-[11px] text-[#8A8F98]">
+            <span>
+              Bantayan Island Field Guide · {formatTripRange(activeTripDates)} ·{' '}
+              {travelers} {travelers === 1 ? 'traveler' : 'travelers'}
+            </span>
+            <span>OpenStreetMap · Open-Meteo · Offline PWA</span>
           </footer>
         </main>
       )}
@@ -519,30 +547,30 @@ export const App: React.FC = () => {
       {/* QUICK-ACCESS SOS EMERGENCY CONTACTS MODAL */}
       {sosModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           onClick={() => setSosModalOpen(false)}
         >
           <div
-            className="animate-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="animate-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-[#F7F6F2] shadow-2xl sm:rounded-2xl border border-black/10"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-black/8 bg-white px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <Siren className="h-4 w-4 text-rose-600" />
-                <span className="font-display text-sm font-bold text-slate-900">
-                  Quick Emergency Directory (Bantayan & Cebu LGU)
+                <Siren className="h-4 w-4 text-[#B42318]" />
+                <span className="text-sm font-semibold text-[#111315]">
+                  Emergency Directory — Bantayan & Cebu LGU
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSosModalOpen(false)}
                 aria-label="Close emergency contacts"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-500 ring-1 ring-slate-200 hover:text-slate-900"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#5C616A] transition hover:bg-black/5 hover:text-[#111315]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 coastal-scroll">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 coastal-scroll">
               <EmergencyContacts compact />
             </div>
           </div>
@@ -552,86 +580,90 @@ export const App: React.FC = () => {
       {/* CUSTOM TRIP DATES MODAL */}
       {dateModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           onClick={() => setDateModalOpen(false)}
         >
           <div
-            className="animate-panel w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="animate-panel w-full max-w-md overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl border border-black/10"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between bg-gradient-to-r from-[#071324] to-[#0b2545] px-5 py-4 text-white">
+            <div className="flex items-start justify-between border-b border-black/8 px-6 py-5">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                  Saved in Browser • Syncs Everywhere
+                <p className="text-[11px] font-medium text-[#5C616A]">
+                  Synced across itinerary, weather & share links
                 </p>
-                <h3 className="font-display text-lg font-bold">
-                  Customize Trip Dates
+                <h3 className="font-editorial mt-0.5 text-2xl text-[#111315]">
+                  Trip Dates
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDateModalOpen(false)}
                 aria-label="Close trip dates picker"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#5C616A] hover:bg-black/5 hover:text-[#111315]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-4 p-5">
+            <div className="space-y-5 p-6">
               {/* Quick 3-Day Start Date Picker */}
-              <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5">
-                <label className="block text-[11px] font-bold uppercase tracking-wide text-sky-900">
-                  Quick Set: Trip Start Date (Auto-fills Days 1–3)
+              <div>
+                <label className="block text-xs font-medium text-[#111315]">
+                  Start Date (auto-fills Days 1–3)
                 </label>
                 <input
                   type="date"
                   value={activeTripDates[1]}
                   onChange={(e) => handleSetStartDate(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-sky-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-black/12 bg-[#FAF9F6] px-3 py-2 text-sm font-medium text-[#111315] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
                 />
               </div>
 
               {/* Individual Day Overrides */}
-              <div className="space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                  Or Customize Each Day Individually
+              <div className="border-t border-black/8 pt-4">
+                <p className="mb-2.5 text-xs font-medium text-[#5C616A]">
+                  Individual Day Overrides
                 </p>
-                {([1, 2, 3] as TripDay[]).map((d) => (
-                  <div
-                    key={d}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2"
-                  >
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">Day {d}</p>
-                      <p className="text-[11px] text-sky-700 font-semibold">
-                        {formatDayShort(activeTripDates[d])}
-                      </p>
+                <div className="divide-y divide-black/6 border-y border-black/8">
+                  {([1, 2, 3] as TripDay[]).map((d) => (
+                    <div
+                      key={d}
+                      className="flex items-center justify-between gap-3 py-2.5"
+                    >
+                      <div>
+                        <p className="text-xs font-semibold text-[#111315]">
+                          Day {d}
+                        </p>
+                        <p className="text-[11px] text-[#5C616A]">
+                          {formatDayShort(activeTripDates[d])}
+                        </p>
+                      </div>
+                      <input
+                        type="date"
+                        value={activeTripDates[d]}
+                        onChange={(e) => handleChangeDayDate(d, e.target.value)}
+                        aria-label={`Day ${d} custom date`}
+                        className="rounded-lg border border-black/12 bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-[#111315] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
+                      />
                     </div>
-                    <input
-                      type="date"
-                      value={activeTripDates[d]}
-                      onChange={(e) => handleChangeDayDate(d, e.target.value)}
-                      aria-label={`Day ${d} custom date`}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-sky-500 focus:outline-none"
-                    />
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
                   onClick={handleResetDates}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-[#5C616A] transition hover:bg-black/5 hover:text-[#111315]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset (Jan 1–3, 2027)
+                  Reset Jan 1–3, 2027
                 </button>
                 <button
                   type="button"
                   onClick={() => setDateModalOpen(false)}
-                  className="rounded-xl bg-slate-950 px-5 py-2 text-xs font-bold text-cyan-300 hover:bg-slate-800"
+                  className="rounded-lg bg-[#111315] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#24282E]"
                 >
                   Done
                 </button>
@@ -641,7 +673,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* FLOATING OS-STYLE BOTTOM NAVIGATION DOCK */}
+      {/* FLOATING OS-STYLE BOTTOM NAVIGATION DOCK (Preserved) */}
       <nav
         aria-label="Primary navigation"
         className="fixed bottom-3.5 left-1/2 z-40 max-w-[95vw] -translate-x-1/2"
