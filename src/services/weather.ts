@@ -1,0 +1,181 @@
+import { DailyWeather, WeatherState } from '../types';
+
+export const SANTA_FE_COORDS = {
+  lat: 11.1536,
+  lon: 123.809,
+};
+
+/** Pre-loaded Jan 1–3, 2027 forecast fallback for Santa Fe, Bantayan Island */
+export const FALLBACK_JAN_2027_WEATHER: WeatherState = {
+  source: 'jan2027-forecast',
+  updatedAt: 'Pre-loaded Jan 1–3, 2027 outlook',
+  note: 'Mostly sunny to partly cloudy, smooth-to-slight seas (0.5–2 ft / 0.15–0.6 m), no LPA/typhoon monitored. Breezy NE Amihan winds expected Saturday.',
+  days: [
+    {
+      date: '2027-01-01',
+      dayLabel: 'Fri, Jan 1',
+      condition: 'Mostly Sunny',
+      icon: 'sun',
+      tempMin: 26,
+      tempMax: 30,
+      rainChance: 15,
+      windKmh: 16,
+      windDir: 'NE',
+      waveHeightM: '0.2–0.4 m (0.5–1.3 ft)',
+      seaState: 'Smooth to slight',
+    },
+    {
+      date: '2027-01-02',
+      dayLabel: 'Sat, Jan 2',
+      condition: 'Partly Cloudy & Breezy',
+      icon: 'wind',
+      tempMin: 26,
+      tempMax: 29,
+      rainChance: 25,
+      windKmh: 24,
+      windDir: 'NE Amihan',
+      waveHeightM: '0.3–0.6 m (1–2 ft)',
+      seaState: 'Slight • morning best for Virgin Island',
+    },
+    {
+      date: '2027-01-03',
+      dayLabel: 'Sun, Jan 3',
+      condition: 'Partly Cloudy',
+      icon: 'partly-cloudy',
+      tempMin: 26,
+      tempMax: 30,
+      rainChance: 20,
+      windKmh: 18,
+      windDir: 'NE',
+      waveHeightM: '0.2–0.5 m (0.7–1.6 ft)',
+      seaState: 'Smooth to slight',
+    },
+  ],
+};
+
+function mapWmoCode(code: number, windKmh: number): {
+  condition: string;
+  icon: DailyWeather['icon'];
+} {
+  if (code <= 1) return { condition: 'Mostly Sunny', icon: 'sun' };
+  if (code <= 3) {
+    return windKmh >= 22
+      ? { condition: 'Partly Cloudy & Breezy', icon: 'wind' }
+      : { condition: 'Partly Cloudy', icon: 'partly-cloudy' };
+  }
+  if (code >= 51 && code <= 99) {
+    return { condition: 'Passing Showers', icon: 'cloud-rain' };
+  }
+  return { condition: 'Partly Cloudy', icon: 'partly-cloudy' };
+}
+
+function degToCompass(deg: number): string {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+function formatWaveHeight(meters: number | null | undefined): {
+  waveHeightM: string;
+  seaState: string;
+} {
+  if (meters == null || Number.isNaN(meters)) {
+    return { waveHeightM: '0.2–0.6 m (0.5–2 ft)', seaState: 'Smooth to slight' };
+  }
+  const ft = meters * 3.28084;
+  const seaState =
+    meters < 0.3
+      ? 'Calm to smooth'
+      : meters <= 0.7
+      ? 'Smooth to slight'
+      : meters <= 1.25
+      ? 'Slight to moderate'
+      : 'Moderate — check Coast Guard';
+  return {
+    waveHeightM: `~${meters.toFixed(2)} m (${ft.toFixed(1)} ft)`,
+    seaState,
+  };
+}
+
+const TARGET_DATES = ['2027-01-01', '2027-01-02', '2027-01-03'];
+const TARGET_LABELS: Record<string, string> = {
+  '2027-01-01': 'Fri, Jan 1',
+  '2027-01-02': 'Sat, Jan 2',
+  '2027-01-03': 'Sun, Jan 3',
+};
+
+/**
+ * Fetches live forecast & marine wave data from Open-Meteo (free, no API key)
+ * for Santa Fe (11.1536, 123.8090). Automatically falls back to the curated
+ * Jan 1–3, 2027 forecast if those dates are outside the live window or offline.
+ */
+export async function fetchSantaFeWeather(): Promise<WeatherState> {
+  try {
+    const weatherUrl =
+      `https://api.open-meteo.com/v1/forecast?latitude=${SANTA_FE_COORDS.lat}&longitude=${SANTA_FE_COORDS.lon}` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant` +
+      `&timezone=Asia%2FManila&forecast_days=10`;
+
+    const marineUrl =
+      `https://marine-api.open-meteo.com/v1/marine?latitude=${SANTA_FE_COORDS.lat}&longitude=${SANTA_FE_COORDS.lon}` +
+      `&daily=wave_height_max&timezone=Asia%2FManila&forecast_days=10`;
+
+    const [wRes, mRes] = await Promise.all([
+      fetch(weatherUrl, { signal: AbortSignal.timeout(6500) }),
+      fetch(marineUrl, { signal: AbortSignal.timeout(6500) }).catch(() => null),
+    ]);
+
+    if (!wRes.ok) return FALLBACK_JAN_2027_WEATHER;
+    const wData = await wRes.json();
+    const mData = mRes && mRes.ok ? await mRes.json() : null;
+
+    const times: string[] = wData?.daily?.time ?? [];
+    const marineTimes: string[] = mData?.daily?.time ?? [];
+    const marineWaves: number[] = mData?.daily?.wave_height_max ?? [];
+
+    // Check if Open-Meteo covers all 3 trip dates (Jan 1–3, 2027)
+    const matchedIndices = TARGET_DATES.map((d) => times.indexOf(d));
+    if (matchedIndices.some((idx) => idx === -1)) {
+      return FALLBACK_JAN_2027_WEATHER;
+    }
+
+    const days: DailyWeather[] = TARGET_DATES.map((dateStr, i) => {
+      const idx = matchedIndices[i];
+      const windKmh = Math.round(wData.daily.wind_speed_10m_max?.[idx] ?? 18);
+      const code = wData.daily.weather_code?.[idx] ?? 2;
+      const mapped = mapWmoCode(code, windKmh);
+      const windDeg = wData.daily.wind_direction_10m_dominant?.[idx] ?? 45;
+      const mIdx = marineTimes.indexOf(dateStr);
+      const waveInfo = formatWaveHeight(mIdx !== -1 ? marineWaves[mIdx] : null);
+
+      return {
+        date: dateStr,
+        dayLabel: TARGET_LABELS[dateStr],
+        condition: mapped.condition,
+        icon: mapped.icon,
+        tempMin: Math.round(wData.daily.temperature_2m_min?.[idx] ?? 26),
+        tempMax: Math.round(wData.daily.temperature_2m_max?.[idx] ?? 30),
+        rainChance: Math.round(
+          wData.daily.precipitation_probability_max?.[idx] ?? 20
+        ),
+        windKmh,
+        windDir: degToCompass(windDeg),
+        waveHeightM: waveInfo.waveHeightM,
+        seaState: waveInfo.seaState,
+      };
+    });
+
+    const nowStr = new Date().toLocaleTimeString('en-PH', {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+
+    return {
+      source: 'open-meteo-live',
+      updatedAt: `Live Open-Meteo • ${nowStr}`,
+      note: 'Live weather & marine forecast for Santa Fe (11.1536°N, 123.8090°E) via Open-Meteo. Always cross-check PAGASA Gale Warnings before boarding ferries or boats.',
+      days,
+    };
+  } catch {
+    return FALLBACK_JAN_2027_WEATHER;
+  }
+}
