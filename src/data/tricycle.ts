@@ -104,6 +104,18 @@ const WP = {
     lat: 11.21313,
     lng: 123.76661,
   },
+  kotaParkMadridejos: {
+    id: 'trike-kota-park',
+    name: 'Kota Park & Fort (Madridejos)',
+    lat: 11.299416,
+    lng: 123.730004,
+  },
+  madridejosMarket: {
+    id: 'trike-madridejos-market',
+    name: 'Madridejos Fish Port & Market',
+    lat: 11.295744,
+    lng: 123.729154,
+  },
 } as const;
 
 export const TRICYCLE_ROUTES: TricycleRoute[] = [
@@ -227,6 +239,38 @@ export const TRICYCLE_ROUTES: TricycleRoute[] = [
     tip: 'Call ahead (0917 710 1865) to verify cave pool access after the 2025 earthquake before chartering out here.',
     waypoints: [WP.sfProper, WP.naturePark],
   },
+  {
+    id: 'sf-to-madridejos',
+    category: 'Point-to-Point',
+    title: 'Santa Fe Proper → Madridejos (Kota Park / Fish Port)',
+    routeSummary: 'Northern tip sunset fort, wooden boardwalk & Lawis Fish Port',
+    roadPath:
+      'Santa Fe Proper → Bantayan–Santa Fe Rd → Bantayan–Madridejos Rd → Kota Park',
+    distanceLabel: '~25 km',
+    durationLabel: '40–45 min',
+    sharedPerPax: { min: 70, max: 90 },
+    privateTrike: { min: 450, max: 600 },
+    waitAndReturnTrike: { min: 750, max: 950 },
+    habalHabal: { min: 200, max: 250 },
+    tip: 'Shared ride (₱70–₱90) requires a quick tricycle transfer at Bantayan Town Plaza; renting a scooter (₱350/day) is often cheaper for pairs.',
+    waypoints: [WP.sfProper, WP.btyPlaza, WP.kotaParkMadridejos],
+  },
+  {
+    id: 'bantayan-to-madridejos',
+    category: 'Point-to-Point',
+    title: 'Bantayan Town Center → Madridejos (Kota Park)',
+    routeSummary: 'Direct northern highway leg between Bantayan Plaza & Lawis',
+    roadPath:
+      'Bantayan Plaza → Bantayan–Madridejos National Rd → Maalat → Kota Park',
+    distanceLabel: '~14 km',
+    durationLabel: '20–25 min',
+    sharedPerPax: { min: 30, max: 40 },
+    privateTrike: { min: 200, max: 250 },
+    waitAndReturnTrike: { min: 350, max: 450 },
+    habalHabal: { min: 100, max: 150 },
+    tip: 'Frequent shared tricycles depart near Bantayan Public Market & Plaza heading north to Madridejos.',
+    waypoints: [WP.btyPlaza, WP.madridejosMarket, WP.kotaParkMadridejos],
+  },
 
   // ======================== LOOP CHARTERS (PAKYAW) ========================
   {
@@ -255,6 +299,27 @@ export const TRICYCLE_ROUTES: TricycleRoute[] = [
     privateTrike: { min: 500, max: 800 },
     tip: 'For 6 travelers, 2 tricycles run ₱1,000–₱1,600 total (₱167–₱267/pax)—or hire one multicab for the whole group.',
     waypoints: [WP.sfProper, WP.ruins, WP.sandira, WP.omagieca, WP.btyPlaza],
+  },
+  {
+    id: 'charter-whole-island-fullday',
+    category: 'Loop Charters',
+    title: 'Whole-Island Full-Day Charter (Santa Fe + Bantayan + Madridejos)',
+    routeSummary:
+      'Complete 7–8 hr island tour ending with sunset at Kota Park, Madridejos',
+    roadPath:
+      'Santa Fe → The Ruins → Sandira → Omagieca → Bantayan Plaza → Kota Park (Madridejos) → Santa Fe',
+    distanceLabel: '~54 km full loop',
+    durationLabel: '7–8 hours',
+    sharedPerPax: null,
+    privateTrike: { min: 1000, max: 1500 },
+    tip: 'Best value for covering all 3 municipalities without renting scooters—confirm sunset wait time at Kota Park before departing.',
+    waypoints: [
+      WP.sfProper,
+      WP.sandira,
+      WP.omagieca,
+      WP.btyPlaza,
+      WP.kotaParkMadridejos,
+    ],
   },
   {
     id: 'charter-day3-market-port',

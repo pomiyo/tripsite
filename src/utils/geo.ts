@@ -115,8 +115,12 @@ export function estimateTravelBetween(from: Place, to: Place): RouteEstimate {
 
   const straightKm = haversineKm(from.lat, from.lng, to.lat, to.lng);
 
-  // Offshore boat route (Virgin Island)
-  if (from.id === 'virgin-island' || to.id === 'virgin-island') {
+  // Offshore boat routes (Virgin Island & Hilantagaan Island)
+  const isOffshore = (p: Place) =>
+    p.id === 'virgin-island' ||
+    p.id === 'hilantagaan-island' ||
+    p.area === 'Offshore Santa Fe';
+  if (isOffshore(from) || isOffshore(to)) {
     const seaKm = Math.max(straightKm * 1.15, 1);
     const mins = Math.max(20, Math.round((seaKm / 18) * 60));
     return {

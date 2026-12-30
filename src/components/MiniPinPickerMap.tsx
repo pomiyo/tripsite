@@ -151,7 +151,14 @@ export const MiniPinPickerMap: React.FC<MiniPinPickerMapProps> = ({
           onClick={() => jumpTo([11.1667, 123.7194], 15)}
           className="rounded-full bg-black/82 px-2.5 py-1 text-[10px] font-semibold text-[#ECD06F] shadow backdrop-blur-md hover:bg-black"
         >
-          Bantayan Town
+          Bantayan
+        </button>
+        <button
+          type="button"
+          onClick={() => jumpTo([11.2994, 123.73], 15)}
+          className="rounded-full bg-black/82 px-2.5 py-1 text-[10px] font-semibold text-[#FF9398] shadow backdrop-blur-md hover:bg-black"
+        >
+          Madridejos
         </button>
       </div>
 

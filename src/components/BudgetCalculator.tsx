@@ -442,7 +442,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
               <span className="h-2 w-2 rounded-full bg-[#ECD06F]" />
               <span className="h-2 w-2 rounded-full bg-[#FF9398]" />
             </span>
-            3 Days, 2 Nights · Santa Fe &amp; Bantayan Center
+            3 Days, 2 Nights · Santa Fe · Bantayan · Madridejos
           </p>
           <h1 className="font-editorial mt-1 text-4xl leading-none text-[#000000] sm:text-5xl">
             Trip Budget

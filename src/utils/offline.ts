@@ -175,16 +175,17 @@ function lat2tile(lat: number, zoom: number): number {
 }
 
 /**
- * Generates OpenStreetMap tile URLs covering Santa Fe, Bantayan Town Center,
- * Sandira, Omagieca, and Virgin Island across zoom levels 11–14 plus street-level
- * zoom 15 for Santa Fe Proper & Bantayan Town Center (~135–160 tiles total).
+ * Generates OpenStreetMap tile URLs covering the WHOLE Bantayan Island
+ * (Santa Fe, Bantayan Town Center, Madridejos / Kota Park, Sandira, Omagieca,
+ * Baigad Lagoon, Hilantagaan & Virgin Island) across zoom 11–14 plus zoom 15
+ * street-level tiles for all 3 town centers.
  */
 export function buildBantayanOfflineTileUrls(): string[] {
   const islandBounds = {
     south: 11.125,
-    north: 11.235,
-    west: 123.700,
-    east: 123.825,
+    north: 11.310,
+    west: 123.690,
+    east: 123.835,
   };
   const urlSet = new Set<string>();
 
@@ -207,9 +208,10 @@ export function buildBantayanOfflineTileUrls(): string[] {
     addBox(islandBounds, z);
   }
 
-  // Street-level zoom 15 for Santa Fe proper & beachfront + Bantayan Town Center
+  // Street-level zoom 15 for Santa Fe proper, Bantayan Town Center & Madridejos Kota Park
   addBox({ south: 11.145, north: 11.172, west: 123.778, east: 123.815 }, 15);
   addBox({ south: 11.158, north: 11.174, west: 123.710, east: 123.730 }, 15);
+  addBox({ south: 11.286, north: 11.304, west: 123.722, east: 123.740 }, 15);
 
   return Array.from(urlSet);
 }

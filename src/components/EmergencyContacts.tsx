@@ -99,6 +99,7 @@ export const EmergencyContacts: React.FC<EmergencyContactsProps> = ({
     const regions: EmergencyRegion[] = [
       'Santa Fe LGU',
       'Bantayan Town LGU',
+      'Madridejos LGU',
       'Cebu & Hagnaya',
     ];
     regions.forEach((reg) => {
@@ -146,6 +147,7 @@ export const EmergencyContacts: React.FC<EmergencyContactsProps> = ({
     'All',
     'Santa Fe LGU',
     'Bantayan Town LGU',
+    'Madridejos LGU',
     'Cebu & Hagnaya',
     ...(customContacts.length > 0 ? (['My Contacts'] as RegionFilter[]) : []),
   ];
@@ -285,6 +287,7 @@ export const EmergencyContacts: React.FC<EmergencyContactsProps> = ({
           >
             <option value="Santa Fe LGU">Santa Fe LGU</option>
             <option value="Bantayan Town LGU">Bantayan Town LGU</option>
+            <option value="Madridejos LGU">Madridejos LGU</option>
             <option value="Cebu & Hagnaya">Cebu & Hagnaya</option>
           </select>
           <button

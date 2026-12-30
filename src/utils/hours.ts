@@ -28,7 +28,7 @@ export interface PlaceScheduleSpec {
 const hm = (h: number, m = 0) => h * 60 + m;
 
 /**
- * Verified opening & closing schedules for all 37 Bantayan Island (Santa Fe & Bantayan Center) spots.
+ * Verified opening & closing schedules for all 48 Bantayan Island (Santa Fe, Bantayan, Madridejos & Offshore) spots.
  * All times are in Philippine Standard Time (Asia/Manila, UTC+8).
  */
 export const PLACE_SCHEDULES: Record<string, PlaceScheduleSpec> = {
@@ -293,6 +293,73 @@ export const PLACE_SCHEDULES: Record<string, PlaceScheduleSpec> = {
     compactRange: 'Open 24h',
     openLabel: 'Open 24 hours',
     closeLabel: 'Sightseeing only',
+  },
+  'madridejos-kota-park': {
+    daily: { openMin: hm(5, 0), closeMin: hm(21, 0) },
+    compactRange: '5:00 AM – 9:00 PM',
+    openLabel: '5:00 AM',
+    closeLabel: '9:00 PM',
+    note: 'Best at sunset (4:45–6:00 PM)',
+  },
+  'lawisanon-cafe-madridejos': {
+    daily: { openMin: hm(7, 0), closeMin: hm(20, 0) },
+    compactRange: '7:00 AM – 8:00 PM',
+    openLabel: '7:00 AM',
+    closeLabel: '8:00 PM',
+    approximate: true,
+  },
+  'madridejos-fish-port': {
+    daily: { openMin: hm(4, 30), closeMin: hm(19, 0) },
+    compactRange: '4:30 AM – 7:00 PM',
+    openLabel: '4:30 AM',
+    closeLabel: '7:00 PM',
+    note: 'Fresh catch peaks 5:30–8:00 AM',
+  },
+  'madridejos-parish-plaza': {
+    daily: { openMin: hm(6, 0), closeMin: hm(20, 0) },
+    compactRange: '6:00 AM – 8:00 PM',
+    openLabel: '6:00 AM',
+    closeLabel: '8:00 PM',
+  },
+  'maalat-baywalk': {
+    is24h: true,
+    compactRange: 'Open 24h',
+    openLabel: 'Open 24 hours',
+    closeLabel: 'Open promenade',
+    note: 'Best at sunset',
+  },
+  'masters-inn-madridejos': {
+    is24h: true,
+    compactRange: 'Open 24h (Inn)',
+    openLabel: 'Open 24 hours',
+    closeLabel: 'Inn open 24h',
+    approximate: true,
+  },
+  'hilantagaan-island': {
+    daily: { openMin: hm(8, 0), closeMin: hm(16, 0) },
+    compactRange: '8:00 AM – 4:00 PM',
+    openLabel: '8:00 AM',
+    closeLabel: '4:00 PM',
+    note: 'Daylight boat tours',
+  },
+  'baigad-lagoon-beach': {
+    daily: { openMin: hm(7, 30), closeMin: hm(17, 0) },
+    compactRange: '7:30 AM – 5:00 PM',
+    openLabel: '7:30 AM',
+    closeLabel: '5:00 PM',
+  },
+  'liquido-by-the-c': {
+    daily: { openMin: hm(7, 30), closeMin: hm(23, 0) },
+    compactRange: '7:30 AM – 11:00 PM',
+    openLabel: '7:30 AM',
+    closeLabel: '11:00 PM',
+  },
+  'colina-isla-de-bantayan': {
+    daily: { openMin: hm(7, 0), closeMin: hm(18, 0) },
+    compactRange: '7:00 AM – 6:00 PM',
+    openLabel: '7:00 AM',
+    closeLabel: '6:00 PM',
+    approximate: true,
   },
 };
 

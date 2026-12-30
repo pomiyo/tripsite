@@ -1,6 +1,7 @@
 export type EmergencyRegion =
   | 'Santa Fe LGU'
   | 'Bantayan Town LGU'
+  | 'Madridejos LGU'
   | 'Cebu & Hagnaya';
 
 export type EmergencyServiceType =
@@ -130,6 +131,43 @@ export const EMERGENCY_CONTACTS: EmergencyContact[] = [
     numbers: [
       { display: '0922-404-8279', dial: '09224048279', label: 'Mobile' },
       { display: '(032) 425-2641', dial: '+63324252641', label: 'Landline' },
+    ],
+  },
+
+  // ======================== MADRIDEJOS LGU (NORTH BANTAYAN) ========================
+  {
+    id: 'madridejos-mdrrmo',
+    name: 'Madridejos MDRRMO / Municipal Rescue',
+    region: 'Madridejos LGU',
+    service: 'Rescue / DRRMO',
+    note: '24/7 disaster, ambulance & emergency rescue dispatch covering Kota Park, Lawis & northern Bantayan.',
+    numbers: [
+      { display: '0969-316-2221', dial: '09693162221', label: 'Rescue 1' },
+      { display: '0950-301-9841', dial: '09503019841', label: 'Rescue 2' },
+      { display: '0916-647-3749', dial: '09166473749', label: 'Globe' },
+    ],
+  },
+  {
+    id: 'madridejos-rhu',
+    name: 'Madridejos Rural Health Unit (RHU) / Health Center',
+    region: 'Madridejos LGU',
+    service: 'Medical / Hospital',
+    note: 'J.D. Villacarlos St / Poblacion, Madridejos — outpatient first aid, minor injuries & animal bite center.',
+    numbers: [
+      { display: '(032) 422-7957', dial: '+63324227957', label: 'Landline' },
+      { display: '0919-610-0058', dial: '09196100058', label: 'Mobile' },
+      { display: '0956-274-8734', dial: '09562748734', label: 'Health Ctr' },
+    ],
+  },
+  {
+    id: 'madridejos-pnp-bfp',
+    name: 'Madridejos Police (PNP) & Fire (BFP) Dispatch',
+    region: 'Madridejos LGU',
+    service: 'Police (PNP)',
+    note: 'For urgent police or fire response in Madridejos / Kota Park, call 911 or coordinate via Madridejos MDRRMO.',
+    numbers: [
+      { display: '911', dial: '911', label: 'National Emergency' },
+      { display: '0969-316-2221', dial: '09693162221', label: 'MDRRMO Relay' },
     ],
   },
 

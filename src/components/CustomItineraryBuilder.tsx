@@ -54,6 +54,7 @@ import {
   SavedCustomPlace,
 } from '../utils/customPlace';
 import {
+  buildFullIslandCustomPlan,
   buildRecommendedCustomPlan,
   buildShareableCustomPlanUrl,
   computeDayRouteStats,
@@ -747,6 +748,13 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
     setFitTrigger(`rec-${Date.now()}`);
   };
 
+  const handleLoadFullIslandPreset = () => {
+    onChangePlan(buildFullIslandCustomPlan());
+    setStartedBlank(false);
+    setActiveDay(2);
+    setFitTrigger(`full-island-${Date.now()}`);
+  };
+
   const handleReset = () => {
     onChangePlan(createEmptyCustomPlan());
     setStartedBlank(false);
@@ -830,7 +838,15 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111315] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#252A30]"
             >
               <Copy className="h-3.5 w-3.5" />
-              Copy Recommended Plan to Edit
+              Copy Recommended Plan (Santa Fe + Bantayan)
+            </button>
+            <button
+              type="button"
+              onClick={handleLoadFullIslandPreset}
+              className="pharrell-yellow-pill inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition"
+            >
+              <Route className="h-3.5 w-3.5" />
+              Load Full-Island Plan (with Madridejos)
             </button>
             <button
               type="button"
@@ -1691,9 +1707,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                         className="mt-1 w-full rounded-lg border border-black/12 bg-white px-2.5 py-2 text-xs font-medium text-[#000000] focus:border-[#000000] focus:outline-none"
                       >
                         <option value="Santa Fe">Santa Fe</option>
-                        <option value="Bantayan Center">Bantayan Center</option>
+                        <option value="Bantayan Center">Bantayan Town</option>
+                        <option value="Madridejos">Madridejos (Lawis)</option>
                         <option value="Offshore Santa Fe">
-                          Offshore Santa Fe
+                          Offshore Islands
                         </option>
                       </select>
                     </div>

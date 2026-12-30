@@ -62,7 +62,7 @@ const RENTAL_STEPS = [
   {
     num: '04',
     title: 'Refueling on the Island',
-    body: 'Full-service gas stations operate in Santa Fe and Bantayan town center (₱100–₱150 usually covers the full Day 2–3 loop on a 125cc). Roadside bote-bote (bottled fuel) stalls are scattered along barangay roads for emergencies.',
+    body: 'Full-service gas stations operate in Santa Fe, Bantayan town center, and Madridejos (₱100–₱200 covers the full Santa Fe–Bantayan–Madridejos island loop on a 125cc; the flat scenic ride up to Kota Park takes ~35–45 min). Roadside bote-bote stalls are also available.',
   },
 ];
 
@@ -185,8 +185,8 @@ export const MotorcycleGuide: React.FC<MotorcycleGuideProps> = ({
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[#4A4A4A]">
               {rideTab === 'tricycle'
-                ? 'Local Santa Fe & Bantayan tricycle fare matrix with interactive road routes, plus Hagnaya Port → Cebu City van & V-Hire rates.'
-                : 'First-timer’s step-by-step guide to renting 125cc scooters on Bantayan Island, local traffic enforcement, and your pre-ride inspection sheet.'}
+                ? 'Whole Bantayan Island tricycle fare matrix (Santa Fe, Bantayan & Madridejos) with interactive road routes, plus Hagnaya Port → Cebu City van & V-Hire rates.'
+                : 'First-timer’s step-by-step guide to renting 125cc scooters across Bantayan Island (Santa Fe, Bantayan & Madridejos), local traffic enforcement, and your pre-ride inspection sheet.'}
             </p>
           </div>
 
@@ -297,7 +297,7 @@ export const MotorcycleGuide: React.FC<MotorcycleGuideProps> = ({
                 <strong>PNP</strong>, municipal traffic enforcers,{' '}
                 <strong>LTO</strong>, and <strong>PNP-HPG</strong> actively run
                 checkpoints and enforce national Philippine traffic laws across
-                Santa Fe and Bantayan Town.
+                Santa Fe, Bantayan Town, and Madridejos.
               </p>
             </div>
 

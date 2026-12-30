@@ -43,7 +43,12 @@ function waypointToPlace(
     id: wp.id,
     slug: 'tricycle-stop',
     name: wp.name,
-    area: wp.lng < 123.74 ? 'Bantayan Center' : 'Santa Fe',
+    area:
+      wp.lat > 11.24
+        ? 'Madridejos'
+        : wp.lng < 123.74
+        ? 'Bantayan Center'
+        : 'Santa Fe',
     category: idx === 0 ? 'Beaches' : 'Markets',
     lat: wp.lat,
     lng: wp.lng,
@@ -148,7 +153,8 @@ export const TricycleFareGuide: React.FC<TricycleFareGuideProps> = ({
       <section className="editorial-sheet frosted-rim-top flex flex-col gap-4 rounded-2xl p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4A4A4A]">
-            Live Group Estimate · Santa Fe &amp; Bantayan Town Center
+            Live Group Estimate · Whole Bantayan Island (Santa Fe · Bantayan ·
+            Madridejos)
           </p>
           <p className="mt-1 text-sm font-semibold text-[#000000]">
             {travelers} {travelers === 1 ? 'traveler' : 'travelers'} →{' '}

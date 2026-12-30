@@ -17,8 +17,13 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { PLACE_CATEGORIES, PLACES, PLACES_BY_ID } from '../data/places';
-import { CategoryFilter, CustomPlan, TripDay } from '../types';
+import {
+  PLACE_AREAS,
+  PLACE_CATEGORIES,
+  PLACES,
+  PLACES_BY_ID,
+} from '../data/places';
+import { AreaFilter, CategoryFilter, CustomPlan, TripDay } from '../types';
 import { getPlaceAssignedDays } from '../utils/customPlan';
 import { estimateTravelBetween, googleMapsUrl } from '../utils/geo';
 import { getPlaceHoursInfo } from '../utils/hours';
@@ -45,6 +50,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
   mobileView,
   onChangeMobileView,
 }) => {
+  const [areaFilter, setAreaFilter] = useState<AreaFilter>('All');
   const [category, setCategory] = useState<CategoryFilter>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedPlaceId, setSelectedPlaceId] = useState<string>('kota-beach');
@@ -57,6 +63,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
   const filteredPlaces = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return PLACES.filter((p) => {
+      if (areaFilter !== 'All' && p.area !== areaFilter) return false;
       if (category !== 'All' && p.category !== category) return false;
       if (!q) return true;
       return (
@@ -67,7 +74,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
         p.category.toLowerCase().includes(q)
       );
     });
-  }, [category, searchQuery]);
+  }, [areaFilter, category, searchQuery]);
 
   const originPlace = PLACES_BY_ID[originPlaceId] ?? PLACES[0];
 
@@ -187,8 +194,8 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={`Search ${PLACES.length} Santa Fe & Bantayan spots…`}
-                  aria-label="Search Santa Fe and Bantayan places"
+                  placeholder={`Search ${PLACES.length} Bantayan Island spots…`}
+                  aria-label="Search Bantayan Island places"
                   className="w-full rounded-lg border border-black/10 bg-[#F7F6F2] py-2 pl-8.5 pr-8 text-xs font-medium text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
                 />
                 {searchQuery && (
@@ -211,6 +218,37 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               >
                 <PanelLeftClose className="h-4 w-4" />
               </button>
+            </div>
+
+            {/* Municipality / Area Filter Strip */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 coastal-scroll">
+              {PLACE_AREAS.map((areaItem) => {
+                const active = areaFilter === areaItem.id;
+                const count =
+                  areaItem.id === 'All'
+                    ? PLACES.length
+                    : PLACES.filter((p) => p.area === areaItem.id).length;
+                return (
+                  <button
+                    key={areaItem.id}
+                    type="button"
+                    onClick={() => {
+                      setAreaFilter(areaItem.id);
+                      setFitTrigger((n) => n + 1);
+                    }}
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition ${
+                      active
+                        ? 'bg-[#ECD06F] text-[#000000] ring-1 ring-black/15'
+                        : 'bg-black/5 text-[#4A4A4A] hover:bg-[#ECD06F]/35 hover:text-[#000000]'
+                    }`}
+                  >
+                    {areaItem.label}
+                    <span className="ml-1 font-mono-num text-[9.5px] opacity-70">
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Category Filter Strip */}
@@ -284,11 +322,12 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
           <div className="flex-1 divide-y divide-black/7 overflow-y-auto bg-white/45 coastal-scroll">
             {filteredPlaces.length === 0 && (
               <div className="p-8 text-center text-xs text-[#5C616A]">
-                No places match “{searchQuery}”.{' '}
+                No places match your current filter.{' '}
                 <button
                   type="button"
                   onClick={() => {
                     setSearchQuery('');
+                    setAreaFilter('All');
                     setCategory('All');
                   }}
                   className="font-semibold text-[#0D6E82] underline"
@@ -520,8 +559,29 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
           </button>
         </div>
 
-        {/* Category Pills */}
+        {/* Municipality + Category Pills */}
         <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto pb-0.5 coastal-scroll">
+          {PLACE_AREAS.map((areaItem) => {
+            const active = areaFilter === areaItem.id;
+            return (
+              <button
+                key={areaItem.id}
+                type="button"
+                onClick={() => {
+                  setAreaFilter(areaItem.id);
+                  setFitTrigger((n) => n + 1);
+                }}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-semibold shadow-xs transition ${
+                  active
+                    ? 'bg-[#ECD06F] text-[#000000] ring-1 ring-black/15'
+                    : 'bg-white/95 text-[#3E434B] ring-1 ring-black/10'
+                }`}
+              >
+                {areaItem.label}
+              </button>
+            );
+          })}
+          <span className="h-3.5 w-[1px] shrink-0 bg-black/15" />
           {PLACE_CATEGORIES.map((cat) => {
             const active = category === cat;
             return (

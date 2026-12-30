@@ -400,7 +400,7 @@ export const App: React.FC = () => {
       title: `Bantayan Island Trip • ${formatTripRange(activeTripDates)} (${travelers} ${
         travelers === 1 ? 'Traveler' : 'Travelers'
       })`,
-      text: 'Interactive spatial map, 3-day itinerary, custom planner, budget calculator & local tips for Bantayan Island (Santa Fe & Bantayan Center).',
+      text: 'Interactive spatial map, 3-day itinerary, custom planner, budget calculator, tricycle & van fares, and local tips for all of Bantayan Island (Santa Fe, Bantayan & Madridejos).',
       url: shareUrl,
     };
 
@@ -461,7 +461,7 @@ export const App: React.FC = () => {
                 Bantayan
               </p>
               <p className="mt-0.5 text-[10px] font-medium text-white/65">
-                Santa Fe & Bantayan
+                Santa Fe · Bantayan · Madridejos
               </p>
             </div>
 

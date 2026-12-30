@@ -1,7 +1,7 @@
 {
   "name": "Bantayan Island Trip Guide",
   "short_name": "Bantayan Trip",
-  "description": "Offline-ready interactive map, 3-day itinerary, custom planner, budget studio, scooter guide & LGU emergency directory for Santa Fe & Bantayan Town Center.",
+  "description": "Offline-ready interactive map, 3-day itinerary, custom planner, budget studio, tricycle/scooter/van fares & LGU emergency directory for all of Bantayan Island (Santa Fe, Bantayan & Madridejos).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

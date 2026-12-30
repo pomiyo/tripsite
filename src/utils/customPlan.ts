@@ -55,6 +55,78 @@ export function buildRecommendedCustomPlan(): CustomPlan {
   return plan;
 }
 
+/** Pre-loads a full-island 3-day preset covering Santa Fe, Bantayan Center & Madridejos Kota Park */
+export function buildFullIslandCustomPlan(): CustomPlan {
+  return {
+    1: [
+      {
+        uid: 'full-d1-0-kota',
+        placeId: 'kota-beach',
+        time: '3:00 PM – 5:30 PM',
+        note: 'First swim, sandbar sunset & book Day 2 Virgin + Hilantagaan boat',
+      },
+      {
+        uid: 'full-d1-1-mj',
+        placeId: 'mj-square',
+        time: '6:30 PM – 9:00 PM',
+        note: 'Group seafood dinner in Santa Fe',
+      },
+    ],
+    2: [
+      {
+        uid: 'full-d2-0-virgin',
+        placeId: 'virgin-island',
+        time: '8:00 AM – 11:00 AM',
+        note: 'Morning island hopping (option to pair with Hilantagaan Island)',
+      },
+      {
+        uid: 'full-d2-1-sandira',
+        placeId: 'sandira-beach',
+        time: '1:00 PM – 2:15 PM',
+        note: 'Afternoon scooter/trike coastal loop stop',
+      },
+      {
+        uid: 'full-d2-2-omagieca',
+        placeId: 'omagieca-mangrove',
+        time: '2:30 PM – 3:15 PM',
+        note: 'Bamboo boardwalk & Camp Sawi viewing tower',
+      },
+      {
+        uid: 'full-d2-3-church',
+        placeId: 'st-peter-parish',
+        time: '3:30 PM – 4:15 PM',
+        note: 'Historic coral-stone church exterior & Bantayan Plaza',
+      },
+      {
+        uid: 'full-d2-4-kotapark',
+        placeId: 'madridejos-kota-park',
+        time: '4:45 PM – 6:15 PM',
+        note: 'Golden hour & sunset along Madridejos Kota Park boardwalk',
+      },
+    ],
+    3: [
+      {
+        uid: 'full-d3-0-sugar',
+        placeId: 'sugar-beach',
+        time: '7:00 AM – 8:00 AM',
+        note: 'Sunrise swim in Santa Fe',
+      },
+      {
+        uid: 'full-d3-1-ayo',
+        placeId: 'ayo-cafe',
+        time: '8:15 AM – 9:15 AM',
+        note: 'Coffee & breakfast before checkout',
+      },
+      {
+        uid: 'full-d3-2-market',
+        placeId: 'bantayan-dried-fish-market',
+        time: '9:45 AM – 10:45 AM',
+        note: 'Danggit & dried squid pasalubong before heading to Santa Fe Port',
+      },
+    ],
+  };
+}
+
 /** Returns which days (1 | 2 | 3) currently contain a given placeId */
 export function getPlaceAssignedDays(
   plan: CustomPlan,
@@ -115,6 +187,7 @@ const VALID_AREAS = new Set<Place['area']>([
   'Santa Fe',
   'Offshore Santa Fe',
   'Bantayan Center',
+  'Madridejos',
 ]);
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -484,6 +557,16 @@ const KNOWN_ACTIVITY_FEES: Record<
     perPaxMin: 250,
     perPaxMax: 250,
   },
+  'baigad-lagoon-beach': {
+    feeNote: '₱250 entrance + ₱150 RT pumpboat',
+    perPaxMin: 400,
+    perPaxMax: 400,
+  },
+  'colina-isla-de-bantayan': {
+    feeNote: '~₱50/pax entrance',
+    perPaxMin: 50,
+    perPaxMax: 50,
+  },
 };
 
 export function estimateCustomPlanFees(
@@ -566,7 +649,7 @@ export function formatCustomPlanForChat(
 ): string {
   const lines: string[] = [
     `BANTAYAN ISLAND TRIP — CUSTOM ITINERARY (${travelers} Pax)`,
-    `${formatTripRange(tripDates)} (Santa Fe & Bantayan Center)`,
+    `${formatTripRange(tripDates)} (Santa Fe · Bantayan · Madridejos)`,
     '',
   ];
 

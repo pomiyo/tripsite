@@ -20,12 +20,20 @@ export interface PlacePhoto {
   fallbackGradient: string;
 }
 
+export type PlaceArea =
+  | 'Santa Fe'
+  | 'Bantayan Center'
+  | 'Madridejos'
+  | 'Offshore Santa Fe';
+
+export type AreaFilter = 'All' | PlaceArea;
+
 export interface Place {
   id: string;
   /** Slug matching `./images/<slug>.jpg` */
   slug: string;
   name: string;
-  area: 'Santa Fe' | 'Offshore Santa Fe' | 'Bantayan Center';
+  area: PlaceArea;
   address?: string;
   category: PlaceCategory;
   lat: number;

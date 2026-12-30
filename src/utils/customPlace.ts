@@ -85,6 +85,13 @@ export const AREA_ANCHORS: AreaAnchor[] = [
     lat: 11.1667,
     lng: 123.7194,
   },
+  {
+    id: 'madridejos-kota',
+    label: 'Madridejos / Kota Park',
+    area: 'Madridejos',
+    lat: 11.2994,
+    lng: 123.73,
+  },
 ];
 
 export function hasStopCoords(stop: CustomStop): boolean {
@@ -563,7 +570,7 @@ export async function findPlaceOnBantayanMap(
   if (!q) return [];
   const url =
     `https://nominatim.openstreetmap.org/search?format=json&limit=4` +
-    `&viewbox=123.66,11.28,123.86,11.10&bounded=1` +
+    `&viewbox=123.64,11.32,123.86,11.09&bounded=1` +
     `&q=${encodeURIComponent(`${q}, Bantayan, Cebu`)}`;
 
   const res = await fetch(url, {

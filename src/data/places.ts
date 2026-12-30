@@ -94,7 +94,7 @@ function calcRefFromKota(
 }
 
 /**
- * 36 Verified Bantayan Island Places (Santa Fe & Bantayan Town Center ONLY).
+ * 48 Verified Bantayan Island Places (Whole Island: Santa Fe, Bantayan Town, Madridejos & Offshore Islands).
  * 9 Core Itinerary Spots + 27 Verified Restaurants, Cafes, Bars, Resorts, Market & Nature Park.
  * Drop updated photos into `images/<slug>.jpg` (see IMAGES_CHECKLIST.md).
  */
@@ -1476,11 +1476,349 @@ export const PLACES: Place[] = [
       ),
     ],
   },
+
+  // ======================== MADRIDEJOS (LAWIS — NORTH BANTAYAN) ========================
+  {
+    id: 'madridejos-kota-park',
+    slug: 'madridejos-kota-park',
+    name: 'Kota Park & Spanish Fort (Madridejos)',
+    area: 'Madridejos',
+    address: 'Mangubat St, Brgy. Mancilang / Talangnan, Madridejos, Cebu',
+    category: 'Nature & Culture',
+    lat: 11.299416,
+    lng: 123.730004,
+    rating: 4.5,
+    reviewCount: '1,400+',
+    fee: 'Free entry (small ₱20–₱30 parking / cottage fee)',
+    feeShort: 'Free',
+    hours: 'Open daily 5:00 AM–9:00 PM',
+    tagline:
+      '1790s Spanish stone fort ruins & iconic wooden sunset boardwalk over shallow turquoise waters',
+    description:
+      'The northern crown jewel of Bantayan Island in Madridejos (Lawis). Home to the historic coral-stone Presidio de Lawis fort ruins built in the 1790s and a long wooden boardwalk extending into the Visayan Sea—widely considered the best sunset viewpoint on the entire island.',
+    tips: [
+      'Arrive by 4:45 PM for golden hour along the wooden boardwalk—sunset faces directly over the water.',
+      '~35–45 min scenic scooter ride north from Santa Fe along Bantayan–Madridejos Road.',
+      'Bring small cash for snacks, parking, and Lawisanon Café right beside the park.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Kota+Park+Madridejos+Bantayan+Cebu',
+    refFromKota: calcRefFromKota(11.299416, 123.730004),
+    photos: [
+      makePhoto(
+        'madridejos-kota-park',
+        'Nature & Culture',
+        'Kota Park & Spanish Fort — iconic boardwalk & sunset landmark in Madridejos'
+      ),
+    ],
+  },
+  {
+    id: 'lawisanon-cafe-madridejos',
+    slug: 'lawisanon-cafe-madridejos',
+    name: 'Lawisanon Café (Kota Park)',
+    area: 'Madridejos',
+    address: 'Kota Park Entrance, Mangubat St, Madridejos, Cebu',
+    category: 'Cafes',
+    lat: 11.29915,
+    lng: 123.73035,
+    fee: '₱80–₱220/order (coffee, cold drinks & snacks)',
+    feeShort: '₱80–₱220',
+    hours: 'Open daily 7:00 AM–8:00 PM',
+    tagline:
+      'Seaside café & refreshments right beside the Kota Park fort & boardwalk',
+    description:
+      'Municipal-run seaside café overlooking Kota Park in Madridejos—an easy pit stop for iced coffee, shakes, and light snacks while waiting for the famous Lawis sunset.',
+    tips: [
+      'Great rest stop right after the scooter or tricycle ride up from Santa Fe.',
+      'Bring cash—digital payments can be unreliable in northern Bantayan.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Lawisanon+Cafe+Kota+Park+Madridejos+Cebu',
+    refFromKota: calcRefFromKota(11.29915, 123.73035),
+    photos: [
+      makePhoto(
+        'lawisanon-cafe-madridejos',
+        'Cafes',
+        'Lawisanon Café — coastal coffee & snacks at Kota Park, Madridejos'
+      ),
+    ],
+  },
+  {
+    id: 'madridejos-fish-port',
+    slug: 'madridejos-fish-port',
+    name: 'Madridejos Public Market & Lawis Fish Port',
+    area: 'Madridejos',
+    address: 'Poblacion Coastal Rd, Madridejos, Cebu',
+    category: 'Markets',
+    lat: 11.295744,
+    lng: 123.729154,
+    fee: 'Free entry',
+    feeShort: 'Free',
+    hours: 'Open daily 4:30 AM–7:00 PM',
+    tagline:
+      'Bantayan’s northern fishing hub (“Little Alaska”) for wholesale dried fish & fresh morning catch',
+    description:
+      'Authentic coastal market and fish landing area in Madridejos (Lawis) supplying much of Cebu’s dried fish (danggit, pusit, tocino fish) and fresh morning seafood.',
+    tips: [
+      'Visit early morning (5:30–8:00 AM) to see boats unloading fresh catch and get the best dried-fish prices.',
+      'Ask vendors to vacuum-pack or double-seal boxes if bringing dried fish home on the bus/van. Cash only.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Madridejos+Public+Market+Lawis+Fish+Port+Cebu',
+    refFromKota: calcRefFromKota(11.295744, 123.729154),
+    photos: [
+      makePhoto(
+        'madridejos-fish-port',
+        'Markets',
+        'Madridejos Public Market & Lawis Fish Port — fresh seafood & wholesale danggit'
+      ),
+    ],
+  },
+  {
+    id: 'madridejos-parish-plaza',
+    slug: 'madridejos-parish-plaza',
+    name: 'Immaculate Conception Parish & Madridejos Plaza',
+    area: 'Madridejos',
+    address: 'J.D. Villacarlos St, Poblacion, Madridejos, Cebu',
+    category: 'Nature & Culture',
+    lat: 11.294504,
+    lng: 123.731553,
+    fee: 'Free entry',
+    feeShort: 'Free',
+    hours: 'Open daily 6:00 AM–8:00 PM',
+    tagline:
+      'Historic northern town parish church and breezy heritage plaza near Kota Park',
+    description:
+      'The peaceful civic and religious heart of Madridejos Poblacion, just a 5-minute walk south of Kota Park. Ideal for a quick heritage walk and local street snacks.',
+    tips: [
+      'Easy 2-minute scooter hop from Kota Park and Madridejos Public Market.',
+      'Respect ongoing Masses and dress modestly when stepping inside the church grounds.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Immaculate+Conception+Parish+Church+Madridejos+Cebu',
+    refFromKota: calcRefFromKota(11.294504, 123.731553),
+    photos: [
+      makePhoto(
+        'madridejos-parish-plaza',
+        'Nature & Culture',
+        'Immaculate Conception Parish & Madridejos Town Plaza'
+      ),
+    ],
+  },
+  {
+    id: 'maalat-baywalk',
+    slug: 'maalat-baywalk',
+    name: 'Maalat Baywalk',
+    area: 'Madridejos',
+    address: 'Brgy. Maalat, Madridejos, Cebu (West Coast)',
+    category: 'Beaches',
+    lat: 11.26847,
+    lng: 123.724251,
+    fee: 'Free entry',
+    feeShort: 'Free',
+    hours: 'Open 24 hours',
+    tagline:
+      'Quiet western shoreline baywalk in Madridejos for sea breezes & uncrowded sunset views',
+    description:
+      'Relaxed local coastal baywalk along Barangay Maalat on the west side of Madridejos—quiet, authentic fishing-village views and golden-hour ocean panoramas away from tourist crowds.',
+    tips: [
+      'Quick scenic detour off Bantayan–Madridejos Road on your way up to Kota Park.',
+      'Best around 4:30–6:00 PM when the western sun drops toward the Visayan Sea.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Maalat+Baywalk+Madridejos+Cebu',
+    refFromKota: calcRefFromKota(11.26847, 123.724251),
+    photos: [
+      makePhoto(
+        'maalat-baywalk',
+        'Beaches',
+        'Maalat Baywalk — tranquil west-coast promenade in Madridejos'
+      ),
+    ],
+  },
+  {
+    id: 'masters-inn-madridejos',
+    slug: 'masters-inn-madridejos',
+    name: "Master's Inn & Restaurant",
+    area: 'Madridejos',
+    address: 'Poblacion, Madridejos, Cebu (near Kota Park)',
+    category: 'Resorts',
+    lat: 11.292688,
+    lng: 123.731262,
+    fee: 'Rooms & casual dining (confirm rates directly)',
+    feeShort: 'Inn & Dining',
+    hours: 'Open 24 hours (Inn); dining daytime–evening',
+    tagline:
+      'Laid-back northern Bantayan guesthouse & restaurant close to Kota Park',
+    description:
+      'Convenient Madridejos Poblacion inn and casual restaurant—a quiet base for travelers who want to stay near Kota Park and explore northern Bantayan at sunrise.',
+    tips: [
+      'Walkable to Madridejos Town Plaza and ~3 min by scooter to Kota Park.',
+      'Bring cash for meals and local incidentals.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Masters+Inn+and+Restaurant+Madridejos+Cebu',
+    refFromKota: calcRefFromKota(11.292688, 123.731262),
+    photos: [
+      makePhoto(
+        'masters-inn-madridejos',
+        'Resorts',
+        "Master's Inn & Restaurant — quiet northern stay in Madridejos"
+      ),
+    ],
+  },
+
+  // ======================== WIDER BANTAYAN & OFFSHORE ISLANDS ========================
+  {
+    id: 'hilantagaan-island',
+    slug: 'hilantagaan-island',
+    name: 'Hilantagaan Island',
+    area: 'Offshore Santa Fe',
+    address: 'Brgy. Hilantagaan, Santa Fe, Cebu (Offshore Island)',
+    category: 'Beaches',
+    lat: 11.2015,
+    lng: 123.8199,
+    rating: 4.5,
+    reviewCount: '310',
+    fee: 'Free island entry · add-on stop on private Virgin Island boat (~₱300–₱500 extra boat fee)',
+    feeShort: 'Free + boat',
+    hours: 'Daylight boat tours (8:00 AM–4:00 PM)',
+    tagline:
+      'Authentic offshore fishing island & snorkeling cove often paired with Virgin Island',
+    description:
+      'Inhabited offshore island barangay east of Santa Fe featuring clear snorkeling reefs, calm sandy coves, and a welcoming local fishing community—popular as a second stop on a half-day Virgin Island boat charter.',
+    tips: [
+      'Ask your Santa Fe boatman to bundle Hilantagaan Island + Virgin Island in one morning trip before the afternoon Amihan chop picks up.',
+      'Unlike Virgin Island, there is usually no separate island entrance fee—bring cash for fresh buko or snacks from village stores.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Hilantagaan+Island+Santa+Fe+Cebu',
+    refFromKota: {
+      distanceKm: 6.1,
+      label: '6.1 km by sea',
+      mode: 'boat',
+      durationText: '~25 min boat',
+    },
+    photos: [
+      makePhoto(
+        'hilantagaan-island',
+        'Beaches',
+        'Hilantagaan Island — clear snorkeling reefs & coastal village off Santa Fe'
+      ),
+    ],
+  },
+  {
+    id: 'baigad-lagoon-beach',
+    slug: 'baigad-lagoon-beach',
+    name: 'Baigad Lagoon Beach',
+    area: 'Bantayan Center',
+    address: 'Brgy. Baigad, Bantayan, Cebu (Access via Baigad Health Center boat point)',
+    category: 'Beaches',
+    lat: 11.1829,
+    lng: 123.7875,
+    rating: 4.5,
+    reviewCount: '420',
+    fee: '₱250/pax entrance (₱150 Senior/PWD/Local) + ₱150/pax RT pumpboat ride',
+    feeShort: '₱250 + boat',
+    hours: 'Open daily 7:30 AM–5:00 PM',
+    tagline:
+      'Calm turquoise sand-spit lagoon tucked on Bantayan’s scenic northeast coast',
+    description:
+      'Sheltered emerald-and-turquoise lagoon beach in Barangay Baigad (also called Balidbid Lagoon) famous for glassy shallow water, hanging swings, and chill beachfront lounging—reached by a quick 5-minute pumpboat from the Baigad access point or low-tide walk.',
+    tips: [
+      'Head to the Brgy. Baigad Health Center boat jump-off (~15 min north of Santa Fe by scooter) for the ₱150 RT pumpboat crossing.',
+      'Pair your visit with drinks or lunch right next door at Liquido by the C.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Baigad+Lagoon+Beach+Bantayan+Cebu',
+    refFromKota: calcRefFromKota(11.1829, 123.7875),
+    photos: [
+      makePhoto(
+        'baigad-lagoon-beach',
+        'Beaches',
+        'Baigad Lagoon Beach — calm turquoise sand-spit lagoon in Brgy. Baigad'
+      ),
+    ],
+  },
+  {
+    id: 'liquido-by-the-c',
+    slug: 'liquido-by-the-c',
+    name: 'Liquido by the C',
+    area: 'Bantayan Center',
+    address: 'Baigad Lagoon Beachfront, Brgy. Baigad, Bantayan, Cebu',
+    category: 'Bars & Nightlife',
+    lat: 11.182537,
+    lng: 123.787172,
+    rating: 4.5,
+    reviewCount: '115',
+    fee: 'Pay per order (cocktails, shakes & beach bites; Baigad boat transfer may apply)',
+    feeShort: 'Bar & Eats',
+    hours: 'Open daily 7:30 AM–11:00 PM',
+    tagline:
+      'Daytime-to-sunset beachfront lagoon bar & restaurant (sister spot of Santa Fe’s Liquido)',
+    description:
+      'Breezy seaside sister bar of MJ Square’s Liquido, set directly on the sands of Baigad Lagoon—great for chilled cocktails, coffee, and sunset music right by the water.',
+    tips: [
+      'Accessible via the Baigad pumpboat crossing or beachfront walk during low tide.',
+      'Bring cash for both drinks and the short boat shuttle back to the main road.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Liquido+by+the+C+Baigad+Bantayan+Cebu',
+    refFromKota: calcRefFromKota(11.182537, 123.787172),
+    photos: [
+      makePhoto(
+        'liquido-by-the-c',
+        'Bars & Nightlife',
+        'Liquido by the C — beachfront lagoon cocktails & dining in Brgy. Baigad'
+      ),
+    ],
+  },
+  {
+    id: 'colina-isla-de-bantayan',
+    slug: 'colina-isla-de-bantayan',
+    name: 'Colina Isla de Bantayan',
+    area: 'Bantayan Center',
+    address: 'Vito–Tamiao Rd, Brgy. Vito / Tamiao, Bantayan, Cebu',
+    category: 'Nature & Culture',
+    lat: 11.221931,
+    lng: 123.75117,
+    rating: 4.4,
+    reviewCount: '190',
+    fee: '~₱50/pax entrance (confirm locally)',
+    feeShort: '~₱50',
+    hours: 'Open daily 7:00 AM–6:00 PM',
+    tagline:
+      'Scenic northern hillside viewpoint & garden overlooking Bantayan’s green interior',
+    description:
+      'Elevated hilltop viewpoint along Vito–Tamiao Road in northern Bantayan—a refreshing countryside photo stop with panoramic island breezes on the scenic scooter loop toward Madridejos.',
+    tips: [
+      'Easy detour when riding north from Santa Fe / Tamiao toward Madridejos Kota Park.',
+      'Best visited in the morning or late afternoon when light is soft and cooler.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Colina+Isla+de+Bantayan+Cebu',
+    refFromKota: calcRefFromKota(11.221931, 123.75117),
+    photos: [
+      makePhoto(
+        'colina-isla-de-bantayan',
+        'Nature & Culture',
+        'Colina Isla de Bantayan — northern hilltop viewpoint along Vito–Tamiao Rd'
+      ),
+    ],
+  },
 ];
 
 export const PLACES_BY_ID: Record<string, Place> = Object.fromEntries(
   PLACES.map((p) => [p.id, p])
 );
+
+export const PLACE_AREAS = [
+  { id: 'All', label: 'Whole Island' },
+  { id: 'Santa Fe', label: 'Santa Fe' },
+  { id: 'Bantayan Center', label: 'Bantayan' },
+  { id: 'Madridejos', label: 'Madridejos' },
+  { id: 'Offshore Santa Fe', label: 'Offshore' },
+] as const;
 
 export const PLACE_CATEGORIES = [
   'All',
