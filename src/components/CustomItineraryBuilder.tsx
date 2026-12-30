@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -48,6 +48,7 @@ import {
   loadSavedCustomPlaces,
   LocationInputKind,
   OsmSearchHit,
+  resolveShortMapsUrl,
   resolveStopPlace,
   saveCustomPlacesList,
   SavedCustomPlace,
@@ -159,6 +160,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const [osmNotice, setOsmNotice] = useState<string | null>(null);
   const [locationInputKind, setLocationInputKind] =
     useState<LocationInputKind>('empty');
+  const [resolvingShortLink, setResolvingShortLink] = useState<boolean>(false);
+  const [shortLinkStatus, setShortLinkStatus] = useState<string | null>(null);
+  const shortLinkReqIdRef = useRef<number>(0);
+  const pinEditReqIdRef = useRef<number>(0);
   const [showMiniMap, setShowMiniMap] = useState<boolean>(true);
 
   // Quick "Set / Edit Map Pin" modal for any existing custom stop in the itinerary
@@ -166,6 +171,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const [pinEditUrlInput, setPinEditUrlInput] = useState<string>('');
   const [pinEditUrlKind, setPinEditUrlKind] =
     useState<LocationInputKind>('empty');
+  const [pinEditResolving, setPinEditResolving] = useState<boolean>(false);
   const [pinEditCoords, setPinEditCoords] = useState<{
     lat: number;
     lng: number;
@@ -315,6 +321,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const handleLocationInputChange = (val: string) => {
     setCustomLocationInput(val);
     setOsmNotice(null);
+    setShortLinkStatus(null);
     const analysis = analyzeLocationInput(val);
     setLocationInputKind(analysis.kind);
 
@@ -358,6 +365,79 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
     ) {
       setCustomCoords(null);
       setShowMiniMap(true);
+    }
+
+    // Automatically expand shortened Google Maps share links (maps.app.goo.gl / goo.gl/maps)
+    if (analysis.kind === 'short_gmaps' && analysis.googleMapsUrl) {
+      const targetUrl = analysis.googleMapsUrl;
+      const reqId = ++shortLinkReqIdRef.current;
+      setResolvingShortLink(true);
+      resolveShortMapsUrl(targetUrl).then(async (res) => {
+        if (reqId !== shortLinkReqIdRef.current) return;
+        setResolvingShortLink(false);
+
+        if (res.resolvedUrl) {
+          setCustomMapsUrl(res.resolvedUrl);
+        }
+        if (res.analysis?.extractedName && !customName.trim()) {
+          setCustomName(res.analysis.extractedName);
+        }
+
+        if (res.ok && res.analysis?.coords) {
+          const parsed = res.analysis.coords;
+          const isApprox = parsed.precision === 'viewport';
+          setLocationInputKind('coords');
+          setCustomCoords({
+            lat: parsed.lat,
+            lng: parsed.lng,
+            label: !parsed.isOnBantayan
+              ? `Short link expanded — outside Bantayan (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
+              : isApprox
+              ? `Short link expanded — approx. center (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
+              : `Short link expanded — exact pin (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`,
+            isOnBantayan: parsed.isOnBantayan,
+            isApproxViewport: isApprox,
+          });
+          setShortLinkStatus(null);
+          return;
+        }
+
+        // Fallback: if Google's redirect gave us a place name without GPS coords, try OSM search
+        const fallbackName = res.analysis?.extractedName || customName.trim();
+        if (fallbackName && navigator.onLine) {
+          try {
+            const hits = await findPlaceOnBantayanMap(fallbackName);
+            if (hits.length === 1) {
+              setLocationInputKind('coords');
+              setCustomCoords({
+                lat: hits[0].lat,
+                lng: hits[0].lng,
+                label: `Matched on map: ${hits[0].displayName.split(',').slice(0, 2).join(', ')}`,
+                isOnBantayan: isWithinBantayan(hits[0].lat, hits[0].lng),
+              });
+              return;
+            } else if (hits.length > 1) {
+              setOsmHits(hits);
+            }
+          } catch {
+            // Fall through to manual mini-map hint
+          }
+        }
+
+        if (res.reason === 'offline') {
+          setShortLinkStatus(
+            'You are offline — short links cannot expand without internet. Tap the spot on the map below.'
+          );
+        } else if (res.reason === 'rate_limited') {
+          setShortLinkStatus(
+            'Short-link expander hit its hourly free limit. Open the link in Chrome/Safari and paste the full URL, or tap the map below.'
+          );
+        } else {
+          setShortLinkStatus(
+            'Google did not include GPS coordinates in this short share link. Your link is saved — just tap the spot on the map below.'
+          );
+        }
+      });
     }
   };
 
@@ -409,6 +489,38 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       setPinEditHits([]);
     } else if (analysis.googleMapsUrl) {
       setPinEditMapsUrl(analysis.googleMapsUrl);
+    }
+
+    if (analysis.kind === 'short_gmaps' && analysis.googleMapsUrl) {
+      const reqId = ++pinEditReqIdRef.current;
+      setPinEditResolving(true);
+      resolveShortMapsUrl(analysis.googleMapsUrl).then((res) => {
+        if (reqId !== pinEditReqIdRef.current) return;
+        setPinEditResolving(false);
+        if (res.resolvedUrl) setPinEditMapsUrl(res.resolvedUrl);
+        if (res.ok && res.analysis?.coords) {
+          setPinEditUrlKind('coords');
+          setPinEditCoords({
+            lat: res.analysis.coords.lat,
+            lng: res.analysis.coords.lng,
+            isOnBantayan: res.analysis.coords.isOnBantayan,
+            isApproxViewport: res.analysis.coords.precision === 'viewport',
+          });
+          setPinEditNotice(null);
+        } else if (res.reason === 'rate_limited') {
+          setPinEditNotice(
+            'Short-link expander reached its free hourly limit — tap the spot on the map below or paste the full URL.'
+          );
+        } else if (res.reason === 'offline') {
+          setPinEditNotice(
+            'Offline right now — tap the spot directly on the map below.'
+          );
+        } else {
+          setPinEditNotice(
+            'Google did not include GPS coordinates in this short link — tap the exact spot on the map below.'
+          );
+        }
+      });
     }
   };
 
@@ -543,6 +655,9 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       saveForReuse: true,
     });
     // Reset form & close modal
+    shortLinkReqIdRef.current++;
+    setResolvingShortLink(false);
+    setShortLinkStatus(null);
     setCustomName('');
     setCustomHours('');
     setCustomFee('');
@@ -1642,31 +1757,33 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       type="text"
                       value={customLocationInput}
                       onChange={(e) => handleLocationInputChange(e.target.value)}
-                      placeholder="Paste full Google Maps URL (with @11.15...) or coordinates (11.1523, 123.8058)…"
+                      placeholder="Paste any Google Maps link (short or full) or coordinates (11.1523, 123.8058)…"
                       className="w-full rounded-lg border border-black/12 bg-white px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:outline-none"
                     />
 
-                    {/* Short Google Maps share link explanation & instant fix */}
-                    {(locationInputKind === 'short_gmaps' ||
-                      locationInputKind === 'gmaps_no_coords') &&
+                    {/* Auto-expanding short Google Maps link spinner */}
+                    {resolvingShortLink && (
+                      <p className="flex items-center gap-1.5 rounded-lg bg-[#ECD06F]/30 px-2.5 py-2 text-[11px] font-semibold text-[#000000]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Expanding short Google Maps link…
+                      </p>
+                    )}
+
+                    {/* Short Google Maps share link fallback notice (only shown if expansion couldn't find coords) */}
+                    {!resolvingShortLink &&
+                      (locationInputKind === 'short_gmaps' ||
+                        locationInputKind === 'gmaps_no_coords') &&
                       !customCoords && (
                         <div className="rounded-lg border border-[#FF9398] bg-[#FF9398]/18 p-2.5 text-[11px] leading-snug text-[#000000]">
                           <p className="flex items-center gap-1.5 font-bold">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#C81E37]" />
                             {locationInputKind === 'short_gmaps'
-                              ? 'Short Google Maps link detected — no GPS pin inside yet'
+                              ? 'Could not read GPS pin from this short link'
                               : 'This Google Maps link has no GPS coordinates inside'}
                           </p>
                           <p className="mt-1 text-[#303030]">
-                            Your link is saved for the{' '}
-                            <strong>Google Maps</strong> button, but Google
-                            hides coordinates inside short links (
-                            <code>maps.app.goo.gl</code>).{' '}
-                            <strong>To show it on the map:</strong> tap the
-                            spot on the map below, tap{' '}
-                            <strong>Find on Map</strong>, or open the link in
-                            Chrome/Safari and copy the full address bar URL
-                            containing <code>@11.15...</code>.
+                            {shortLinkStatus ||
+                              'Your link is saved for the Google Maps button. Tap the spot on the map below, tap Find on Map, or open the link in Chrome/Safari and paste the full address bar URL.'}
                           </p>
                         </div>
                       )}
@@ -1970,14 +2087,21 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   </button>
                 </div>
 
-                {(pinEditUrlKind === 'short_gmaps' ||
-                  pinEditUrlKind === 'gmaps_no_coords') &&
+                {pinEditResolving && (
+                  <p className="flex items-center gap-1.5 rounded-lg bg-[#ECD06F]/30 px-2.5 py-2 text-[11px] font-semibold text-[#000000]">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Expanding short Google Maps link…
+                  </p>
+                )}
+
+                {!pinEditResolving &&
+                  (pinEditUrlKind === 'short_gmaps' ||
+                    pinEditUrlKind === 'gmaps_no_coords') &&
                   !pinEditCoords && (
                     <p className="rounded-lg border border-[#FF9398] bg-[#FF9398]/18 p-2.5 text-[11px] leading-snug text-[#000000]">
-                      Short Google Maps links (<code>maps.app.goo.gl</code>)
-                      hide GPS coordinates — just tap the exact location on the
-                      map below or paste the full address bar URL (with{' '}
-                      <code>@11.15...</code>).
+                      Could not read GPS coordinates from this link — just tap
+                      the exact location on the map below or paste the full
+                      browser URL.
                     </p>
                   )}
 

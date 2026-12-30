@@ -443,6 +443,102 @@ export function analyzeLocationInput(raw: string): LocationInputAnalysis {
 }
 
 /**
+ * Unwraps Google consent/redirect wrapper URLs (e.g. consent.google.com/m?continue=...)
+ * so embedded Google Maps coordinates are never lost when expanding short links.
+ */
+function unwrapRedirectUrl(urlStr: string): string {
+  try {
+    const u = new URL(urlStr);
+    if (
+      u.hostname.includes('consent.google.') ||
+      u.hostname.includes('google.com')
+    ) {
+      const cont = u.searchParams.get('continue') || u.searchParams.get('url');
+      if (cont && /^https?:\/\//i.test(cont)) {
+        return cont;
+      }
+    }
+  } catch {
+    // Ignore invalid URL
+  }
+  return urlStr;
+}
+
+export interface ShortLinkResolveResult {
+  ok: boolean;
+  resolvedUrl?: string;
+  analysis?: LocationInputAnalysis;
+  reason?: 'offline' | 'rate_limited' | 'no_coords' | 'failed';
+}
+
+const shortLinkCache = new Map<string, ShortLinkResolveResult>();
+
+/**
+ * Expands shortened Google Maps share links (maps.app.goo.gl, goo.gl/maps, g.co/kgs)
+ * 100% client-side using the CORS-enabled unshorten.me JSON endpoint,
+ * then unwraps any consent.google.com wrapper and extracts exact pin coordinates.
+ */
+export async function resolveShortMapsUrl(
+  shortUrl: string
+): Promise<ShortLinkResolveResult> {
+  const cleanUrl = shortUrl.trim();
+  if (!cleanUrl) return { ok: false, reason: 'failed' };
+
+  const cached = shortLinkCache.get(cleanUrl);
+  if (cached) return cached;
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return { ok: false, reason: 'offline' };
+  }
+
+  try {
+    const endpoint = `https://unshorten.me/json/${encodeURIComponent(cleanUrl)}`;
+    const res = await fetch(endpoint, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(7500),
+    });
+
+    if (res.status === 429) {
+      return { ok: false, reason: 'rate_limited' };
+    }
+    if (!res.ok) {
+      return { ok: false, reason: 'failed' };
+    }
+
+    const data = (await res.json()) as {
+      success?: boolean;
+      resolved_url?: string;
+      error?: string;
+    };
+
+    if (!data?.success || !data.resolved_url) {
+      const isLimit =
+        typeof data?.error === 'string' &&
+        data.error.toLowerCase().includes('limit');
+      return { ok: false, reason: isLimit ? 'rate_limited' : 'failed' };
+    }
+
+    const unwrapped = unwrapRedirectUrl(data.resolved_url);
+    const analysis = analyzeLocationInput(unwrapped);
+
+    const result: ShortLinkResolveResult =
+      analysis.kind === 'coords'
+        ? { ok: true, resolvedUrl: unwrapped, analysis }
+        : {
+            ok: false,
+            resolvedUrl: unwrapped,
+            analysis,
+            reason: 'no_coords',
+          };
+
+    shortLinkCache.set(cleanUrl, result);
+    return result;
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
+
+/**
  * Parses coordinates from either raw "lat, lng" text or a pasted Google Maps URL.
  */
 export function parseLocationFromText(raw: string): ParsedLocationResult | null {
