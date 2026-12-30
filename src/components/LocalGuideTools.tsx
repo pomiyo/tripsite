@@ -50,6 +50,7 @@ interface LocalGuideToolsProps {
   tripDates: TripDates;
   isOnline: boolean;
   onOpenEmergency: () => void;
+  onOpenInstallGuide: () => void;
 }
 
 const CHECKLIST_STORAGE_KEY = 'bantayan2027_checklist_checked';
@@ -153,6 +154,7 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
   tripDates,
   isOnline,
   onOpenEmergency,
+  onOpenInstallGuide,
 }) => {
   // Offline cache status & map tile prefetcher
   const [offlineStatus, setOfflineStatus] = useState<OfflineStatus>({
@@ -1319,6 +1321,16 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               >
                 <Smartphone className="h-3.5 w-3.5" />
                 Install App
+              </button>
+            )}
+            {!installedStandalone && (
+              <button
+                type="button"
+                onClick={onOpenInstallGuide}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-black/15 bg-white px-3 py-2 text-xs font-semibold text-[#000000] transition hover:bg-[#ECD06F]/35"
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                Home Screen Guide
               </button>
             )}
             <button

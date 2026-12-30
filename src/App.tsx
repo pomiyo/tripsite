@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { BudgetCalculator } from './components/BudgetCalculator';
 import { EmergencyContacts } from './components/EmergencyContacts';
+import { InstallOnboardingModal } from './components/InstallOnboardingModal';
 import { ItineraryMode, ItineraryView } from './components/ItineraryView';
 import { LocalGuideTools } from './components/LocalGuideTools';
 import { MotorcycleGuide } from './components/MotorcycleGuide';
@@ -49,10 +50,30 @@ import {
   TRIP_DATES_STORAGE_KEY,
   TripDates,
 } from './utils/dates';
+import { isStandalonePwa } from './utils/offline';
 
 type TabId = 'places' | 'itinerary' | 'budget' | 'scooters' | 'guide';
 
 const TRAVELERS_COUNT_KEY = 'bantayan2027_travelers_count';
+const INSTALL_ONBOARDING_KEY = 'bantayan2027_install_onboarding_v1';
+const INSTALL_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
+
+function shouldAutoShowInstallGuide(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isStandalonePwa()) return false;
+  try {
+    const raw = localStorage.getItem(INSTALL_ONBOARDING_KEY);
+    if (!raw) return true;
+    if (raw === 'dismissed') return false;
+    const snoozedUntil = parseInt(raw, 10);
+    if (!Number.isNaN(snoozedUntil) && Date.now() < snoozedUntil) {
+      return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 const TABS: {
   id: TabId;
@@ -125,6 +146,7 @@ export const App: React.FC = () => {
   );
   const [dateModalOpen, setDateModalOpen] = useState<boolean>(false);
   const [sosModalOpen, setSosModalOpen] = useState<boolean>(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState<boolean>(false);
   const [exploreMobileView, setExploreMobileView] = useState<'map' | 'list'>(
     'map'
   );
@@ -166,6 +188,34 @@ export const App: React.FC = () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
+  }, []);
+
+  // Gently show the Add-to-Home-Screen onboarding guide if not installed as a standalone PWA
+  useEffect(() => {
+    if (!shouldAutoShowInstallGuide()) return;
+    const timer = window.setTimeout(() => {
+      if (!isStandalonePwa()) {
+        setInstallGuideOpen(true);
+      }
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleCloseInstallLater = useCallback(() => {
+    setInstallGuideOpen(false);
+    try {
+      localStorage.setItem(
+        INSTALL_ONBOARDING_KEY,
+        String(Date.now() + INSTALL_SNOOZE_MS)
+      );
+    } catch {}
+  }, []);
+
+  const handleDismissInstallForever = useCallback(() => {
+    setInstallGuideOpen(false);
+    try {
+      localStorage.setItem(INSTALL_ONBOARDING_KEY, 'dismissed');
+    } catch {}
   }, []);
 
   const setTravelers = useCallback((next: number) => {
@@ -588,6 +638,7 @@ export const App: React.FC = () => {
               tripDates={activeTripDates}
               isOnline={isOnline}
               onOpenEmergency={() => setSosModalOpen(true)}
+              onOpenInstallGuide={() => setInstallGuideOpen(true)}
             />
           )}
 
@@ -601,6 +652,22 @@ export const App: React.FC = () => {
           </footer>
         </main>
       )}
+
+      {/* ADD TO HOME SCREEN ONBOARDING GUIDE (iPhone & Android) */}
+      <InstallOnboardingModal
+        open={installGuideOpen}
+        onCloseLater={handleCloseInstallLater}
+        onDismissForever={handleDismissInstallForever}
+        onGoToOfflineMap={() => {
+          handleCloseInstallLater();
+          selectTab('guide');
+          window.setTimeout(() => {
+            document
+              .getElementById('guide-weather')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 120);
+        }}
+      />
 
       {/* QUICK-ACCESS SOS EMERGENCY CONTACTS MODAL */}
       {sosModalOpen && (
