@@ -89,7 +89,7 @@ const TABS: {
     icon: CalendarDays,
   },
   { id: 'budget', label: 'Budget', shortLabel: 'Budget', icon: Calculator },
-  { id: 'scooters', label: 'Scooters', shortLabel: 'Scooters', icon: Bike },
+  { id: 'scooters', label: 'Rides', shortLabel: 'Rides', icon: Bike },
   { id: 'guide', label: 'Guide', shortLabel: 'Guide', icon: Compass },
 ];
 
@@ -627,7 +627,7 @@ export const App: React.FC = () => {
               customPlan={activeCustomPlan}
             />
           )}
-          {activeTab === 'scooters' && <MotorcycleGuide />}
+          {activeTab === 'scooters' && <MotorcycleGuide travelers={travelers} />}
           {activeTab === 'guide' && (
             <LocalGuideTools
               weather={weather}

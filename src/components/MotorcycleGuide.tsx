@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Phone, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Bike, Car, Check, Phone, RotateCcw } from 'lucide-react';
+import { TricycleFareGuide } from './TricycleFareGuide';
 
 interface InspectionItem {
   id: string;
@@ -106,7 +107,14 @@ interface RentalNote {
   plateNumber: string;
 }
 
-export const MotorcycleGuide: React.FC = () => {
+interface MotorcycleGuideProps {
+  travelers: number;
+}
+
+export const MotorcycleGuide: React.FC<MotorcycleGuideProps> = ({
+  travelers,
+}) => {
+  const [rideTab, setRideTab] = useState<'tricycle' | 'scooters'>('tricycle');
   const [checked, setChecked] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem(INSPECTION_STORAGE_KEY) || '{}');
@@ -160,53 +168,93 @@ export const MotorcycleGuide: React.FC = () => {
     <div className="space-y-8">
       {/* Editorial Masthead */}
       <header className="border-b border-black/12 pb-6">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#000000]">
-          <span className="inline-flex items-center gap-1" aria-hidden="true">
-            <span className="h-2 w-2 rounded-full bg-[#000000]" />
-            <span className="h-2 w-2 rounded-full bg-[#ECD06F]" />
-            <span className="h-2 w-2 rounded-full bg-[#FF9398]" />
-          </span>
-          Field Manual · Santa Fe &amp; Bantayan Town Center
-        </p>
-        <h1 className="font-editorial mt-1 text-4xl leading-none text-[#000000] sm:text-5xl">
-          Scooter Rentals &amp; Road Rules
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[#4A4A4A]">
-          First-timer’s step-by-step guide to renting 125cc scooters on Bantayan
-          Island, local traffic enforcement, and your pre-ride inspection sheet.
-        </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#000000]">
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <span className="h-2 w-2 rounded-full bg-[#000000]" />
+                <span className="h-2 w-2 rounded-full bg-[#ECD06F]" />
+                <span className="h-2 w-2 rounded-full bg-[#FF9398]" />
+              </span>
+              Island &amp; Mainland Transport · Santa Fe, Bantayan &amp; Hagnaya
+            </p>
+            <h1 className="font-editorial mt-1 text-4xl leading-none text-[#000000] sm:text-5xl">
+              {rideTab === 'tricycle'
+                ? 'Tricycle & Van Fares'
+                : 'Scooter Rentals & Road Rules'}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-[#4A4A4A]">
+              {rideTab === 'tricycle'
+                ? 'Local Santa Fe & Bantayan tricycle fare matrix with interactive road routes, plus Hagnaya Port → Cebu City van & V-Hire rates.'
+                : 'First-timer’s step-by-step guide to renting 125cc scooters on Bantayan Island, local traffic enforcement, and your pre-ride inspection sheet.'}
+            </p>
+          </div>
+
+          {/* Clean 2-Mode Transport Switcher */}
+          <div className="inline-flex self-start rounded-xl bg-[#000000] p-1 text-xs font-semibold sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setRideTab('tricycle')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 transition ${
+                rideTab === 'tricycle'
+                  ? 'bg-[#ECD06F] text-[#000000]'
+                  : 'text-white/75 hover:text-white'
+              }`}
+            >
+              <Car className="h-3.5 w-3.5" />
+              Tricycles &amp; Vans
+            </button>
+            <button
+              type="button"
+              onClick={() => setRideTab('scooters')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 transition ${
+                rideTab === 'scooters'
+                  ? 'bg-[#FF9398] text-[#000000]'
+                  : 'text-white/75 hover:text-white'
+              }`}
+            >
+              <Bike className="h-3.5 w-3.5" />
+              Scooters &amp; Rules
+            </button>
+          </div>
+        </div>
 
         {/* Key Spec Strip (4 horizontal metrics separated by hairlines) */}
-        <dl className="mt-6 grid grid-cols-2 divide-y divide-black/10 border-t border-black/10 pt-4 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="pb-3 sm:pb-0 sm:pr-4">
-            <dt className="text-[11px] text-[#76736C]">125cc Scooter</dt>
-            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#000000]">
-              ₱300–₱400 / 24h
-            </dd>
-          </div>
-          <div className="pb-3 sm:px-4 sm:pb-0">
-            <dt className="text-[11px] text-[#76736C]">NMAX / Fazzio</dt>
-            <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#000000]">
-              ₱650–₱750 / 24h
-            </dd>
-          </div>
-          <div className="pt-3 sm:px-4 sm:pt-0">
-            <dt className="text-[11px] text-[#76736C]">License Required</dt>
-            <dd className="font-mono-num mt-0.5 inline-block rounded bg-[#FF9398]/35 px-1.5 text-base font-semibold text-[#000000]">
-              LTO Code A / A1
-            </dd>
-          </div>
-          <div className="pt-3 sm:pl-4 sm:pt-0">
-            <dt className="text-[11px] text-[#76736C]">Mandatory Gear</dt>
-            <dd className="font-mono-num mt-0.5 inline-block rounded bg-[#ECD06F]/60 px-1.5 text-base font-semibold text-[#000000]">
-              2× PS/ICC Helmets
-            </dd>
-          </div>
-        </dl>
+        {rideTab === 'scooters' && (
+          <dl className="mt-6 grid grid-cols-2 divide-y divide-black/10 border-t border-black/10 pt-4 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="pb-3 sm:pb-0 sm:pr-4">
+              <dt className="text-[11px] text-[#76736C]">125cc Scooter</dt>
+              <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#000000]">
+                ₱300–₱400 / 24h
+              </dd>
+            </div>
+            <div className="pb-3 sm:px-4 sm:pb-0">
+              <dt className="text-[11px] text-[#76736C]">NMAX / Fazzio</dt>
+              <dd className="font-mono-num mt-0.5 text-base font-semibold text-[#000000]">
+                ₱650–₱750 / 24h
+              </dd>
+            </div>
+            <div className="pt-3 sm:px-4 sm:pt-0">
+              <dt className="text-[11px] text-[#76736C]">License Required</dt>
+              <dd className="font-mono-num mt-0.5 inline-block rounded bg-[#FF9398]/35 px-1.5 text-base font-semibold text-[#000000]">
+                LTO Code A / A1
+              </dd>
+            </div>
+            <div className="pt-3 sm:pl-4 sm:pt-0">
+              <dt className="text-[11px] text-[#76736C]">Mandatory Gear</dt>
+              <dd className="font-mono-num mt-0.5 inline-block rounded bg-[#ECD06F]/60 px-1.5 text-base font-semibold text-[#000000]">
+                2× PS/ICC Helmets
+              </dd>
+            </div>
+          </dl>
+        )}
       </header>
 
-      {/* Main 2-Column Editorial Manual */}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+      {rideTab === 'tricycle' ? (
+        <TricycleFareGuide travelers={travelers} />
+      ) : (
+        /* Main 2-Column Editorial Manual */
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* LEFT COLUMN (7 cols): Rental Breakdown + Enforcement Table */}
         <div className="space-y-8 lg:col-span-7">
           {/* 4-Step Editorial Guide */}
@@ -466,6 +514,7 @@ export const MotorcycleGuide: React.FC = () => {
           </section>
         </div>
       </div>
+      )}
     </div>
   );
 };

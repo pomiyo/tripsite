@@ -212,8 +212,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   } => {
     const map = mapRef.current;
     const width = map ? map.getSize().x : window.innerWidth;
-    // Only apply desktop floating-panel padding on lg+ viewports (>= 1024px)
-    if (width < 1024) {
+    // Only apply mobile full-screen HUD padding on full-screen maps (showStyleSwitcher=true)
+    if (showStyleSwitcher && width < 1024) {
       return {
         tl: [28, 165],
         br: [28, 185],
