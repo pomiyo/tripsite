@@ -47,6 +47,7 @@ import {
   formatTripRange,
   TripDates,
 } from '../utils/dates';
+import { getPlaceHoursInfo } from '../utils/hours';
 import { LeafletMap, MapStopMarker, RouteLineSpec } from './LeafletMap';
 import { PlaceDetailCard } from './PlaceDetailCard';
 
@@ -549,6 +550,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     ? MODE_ICON[prevLeg.estimate.mode]
                     : Footprints;
                   const warnings = getAutoWarningsForPlace(place);
+                  const hoursInfo = getPlaceHoursInfo(place);
 
                   return (
                     <div key={stop.uid}>
@@ -618,10 +620,21 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                 {place.name}
                               </button>
                               <p className="text-[10.5px] text-[#5C616A]">
-                                <span className="font-medium text-[#0D6E82]">
+                                <span className="font-medium text-[#000000]">
                                   {place.category}
                                 </span>{' '}
                                 · {place.feeShort}
+                              </p>
+                              <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#4A4A4A]">
+                                <Clock className="h-2.5 w-2.5 shrink-0 text-[#76736C]" />
+                                <span className="font-mono-num font-medium text-[#000000]">
+                                  {hoursInfo.compactRange}
+                                </span>
+                                {hoursInfo.note && (
+                                  <span className="truncate text-[#76736C]">
+                                    · {hoursInfo.note}
+                                  </span>
+                                )}
                               </p>
                             </div>
                           </div>
@@ -975,6 +988,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   (s) => s.placeId === place.id
                 );
                 const photo = place.photos[0];
+                const hoursInfo = getPlaceHoursInfo(place);
                 return (
                   <div
                     key={place.id}
@@ -1011,12 +1025,23 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                               {place.rating.toFixed(1)}
                             </span>
                           )}
-                          <span className="font-medium text-[#0D6E82]">
+                          <span className="font-medium text-[#000000]">
                             {place.category}
                           </span>
                           <span>·</span>
                           <span>{place.area}</span>
                         </div>
+                        <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#4A4A4A]">
+                          <Clock className="h-2.5 w-2.5 shrink-0 text-[#76736C]" />
+                          <span className="font-mono-num font-medium text-[#000000]">
+                            {hoursInfo.compactRange}
+                          </span>
+                          {hoursInfo.note && (
+                            <span className="truncate text-[#76736C]">
+                              · {hoursInfo.note}
+                            </span>
+                          )}
+                        </p>
                       </div>
                     </div>
 

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Camera,
   Car,
+  Clock,
   ExternalLink,
   Footprints,
   MapPin,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Place, TripDay } from '../types';
 import { googleMapsUrl, RouteEstimate } from '../utils/geo';
+import { getPlaceHoursInfo } from '../utils/hours';
 import { AddToTripControl } from './AddToTripControl';
 import { PhotoCarousel } from './PhotoCarousel';
 
@@ -53,6 +55,7 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
   const mapsPhotosHref =
     place.googleMapsUrl || googleMapsUrl(place.lat, place.lng, place.name);
   const pinDirectionsHref = googleMapsUrl(place.lat, place.lng, place.name);
+  const hoursInfo = getPlaceHoursInfo(place);
 
   return (
     <div className="space-y-4">
@@ -163,9 +166,49 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
         </div>
 
         <div className="flex items-start justify-between gap-4 py-2.5">
-          <dt className="shrink-0 text-[#5C616A]">Hours</dt>
-          <dd className="text-right font-medium text-[#111315]">
-            {place.hours}
+          <dt className="flex shrink-0 items-center gap-1.5 text-[#5C616A]">
+            <Clock className="h-3.5 w-3.5 text-[#000000]" />
+            <span>Open / Close</span>
+          </dt>
+          <dd className="text-right">
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <span className="font-mono-num font-semibold text-[#000000]">
+                {hoursInfo.compactRange}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                  hoursInfo.live.state === 'open' ||
+                  hoursInfo.live.state === 'open24'
+                    ? 'bg-[#157F53]/12 text-[#157F53]'
+                    : hoursInfo.live.state === 'closed'
+                    ? 'bg-[#FF9398]/30 text-[#000000]'
+                    : 'bg-[#ECD06F]/50 text-[#000000]'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    hoursInfo.live.state === 'open' ||
+                    hoursInfo.live.state === 'open24'
+                      ? 'bg-[#157F53]'
+                      : hoursInfo.live.state === 'closed'
+                      ? 'bg-[#C81E37]'
+                      : 'bg-[#000000]'
+                  }`}
+                />
+                {hoursInfo.live.label}
+              </span>
+            </div>
+            {hoursInfo.openLabel !== 'Open 24 hours' && (
+              <p className="mt-0.5 text-[11px] text-[#5C616A]">
+                Opens <strong className="text-[#000000]">{hoursInfo.openLabel}</strong> ·
+                Closes <strong className="text-[#000000]">{hoursInfo.closeLabel}</strong>
+              </p>
+            )}
+            {hoursInfo.note && (
+              <p className="mt-0.5 text-[10.5px] text-[#76736C]">
+                {hoursInfo.note}
+              </p>
+            )}
           </dd>
         </div>
       </dl>

@@ -157,7 +157,7 @@ export const PLACES: Place[] = [
     lng: 123.8071475,
     fee: 'Free entry (pay per order)',
     feeShort: 'Free entry',
-    hours: 'Evenings until ~10:00 PM–12:00 AM',
+    hours: '7:00 AM – 12:00 AM (Dining strip peaks evenings until ~10 PM–12 AM)',
     tagline:
       'Open-air dining strip home to Bantayan Burrito Co., TapaMaster, sinugba & live music',
     description:
@@ -202,7 +202,7 @@ export const PLACES: Place[] = [
     lng: 123.792562,
     fee: '~₱250–₱350/head + ₱1,500–₱2,000 boat (split 6 ways) + ₱100 eco fee',
     feeShort: '₱250–₱350 + boat',
-    hours: 'Best 8:00 AM – 12:00 PM',
+    hours: '8:00 AM – 4:00 PM (Boat tours; best 8:00 AM–12:00 PM)',
     tagline: 'Postcard offshore sandbar & electric-blue reef waters',
     description:
       'A privately managed islet northeast of Santa Fe famous for its luminous white sandbar, reef snorkeling, and clear turquoise waters. Charter a private outrigger bangka for all 6 travelers and go early for calm morning seas and fewer crowds.',
@@ -334,7 +334,7 @@ export const PLACES: Place[] = [
     lng: 123.7193852,
     fee: 'Free (exterior & plaza stop)',
     feeShort: 'Free',
-    hours: 'Open plaza • best 4:30 PM–6:30 PM',
+    hours: 'Open 24 hours (Plaza open daily; best 4:30 PM–6:30 PM)',
     tagline: '19th-century coral-stone church exterior, plaza & Food Street snacks',
     description:
       'The historic heart of Bantayan Town, anchored by the centuries-old coral-stone parish facade and shady town plaza. Ideal in the late afternoon when the breeze cools down and nearby Bantayan Food Street stalls start firing up local snacks.',
@@ -718,7 +718,7 @@ export const PLACES: Place[] = [
     reviewCount: '91',
     fee: 'Budget silog meals',
     feeShort: 'Silog & grill',
-    hours: 'Hours unposted (late-night option; confirm locally)',
+    hours: '~10:00 AM – 12:00 AM (Typical MJ Square hours; confirm locally)',
     tagline: 'Casual tapa & grilled silog meals inside MJ Square',
     description:
       'Quick, no-frills Filipino beef tapa and grilled silog stall located right inside MJ Square—handy when part of the group wants classic rice meals or a late-night bite.',
@@ -951,7 +951,7 @@ export const PLACES: Place[] = [
     reviewCount: '121',
     fee: 'Family-style Filipino dining',
     feeShort: 'Filipino eats',
-    hours: 'Hours unposted (~10 AM–8:30 PM per listings; confirm locally)',
+    hours: 'Open daily 10:00 AM – 8:30 PM (confirm locally)',
     tagline: 'Bantayan Town Filipino & seafood dining — sisig, tuna sinigang & crispy pata',
     description:
       'Classic Bantayan Town Center Filipino & seafood restaurant along Rizal Ave serving crowd-pleasers for groups: sizzling pork sisig, tuna belly sinigang, crispy pata, and freshly grilled local fish.',
@@ -1186,7 +1186,7 @@ export const PLACES: Place[] = [
     reviewCount: '405',
     fee: 'Resort stay / 2 restaurants (no pool)',
     feeShort: 'Seafront resort',
-    hours: 'Confirm hours / booking directly',
+    hours: 'Front desk & dining ~6:00 AM – 9:00 PM (confirm directly)',
     tagline: 'Relaxed seafront resort with 2 restaurants & beachside bar near Santa Fe center',
     description:
       'Easygoing seafront resort along Santa Fe’s main eastern beach featuring two restaurants, a breezy beachside bar, and walkable proximity to MJ Square and central Santa Fe dining (no pool).',

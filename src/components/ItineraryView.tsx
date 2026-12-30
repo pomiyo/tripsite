@@ -5,6 +5,7 @@ import {
   Car,
   Check,
   ChevronRight,
+  Clock,
   Footprints,
   List,
   Map as MapIcon,
@@ -18,6 +19,7 @@ import { PLACES_BY_ID } from '../data/places';
 import { CustomPlan, ItineraryStop, TripDay } from '../types';
 import { countCustomStops } from '../utils/customPlan';
 import { formatDayFull, formatDayShort, TripDates } from '../utils/dates';
+import { getPlaceHoursInfo } from '../utils/hours';
 import { CustomItineraryBuilder } from './CustomItineraryBuilder';
 import { LeafletMap, MapStopMarker, RouteLineSpec } from './LeafletMap';
 import { PlaceDetailCard } from './PlaceDetailCard';
@@ -284,6 +286,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             const isSelected = stop.id === activeStop.id;
             const isDone = Boolean(visited[stop.id]);
             const place = PLACES_BY_ID[stop.placeId];
+            const hoursInfo = getPlaceHoursInfo(place);
             const LegIcon = stop.legFromPrev
               ? MODE_ICON[stop.legFromPrev.mode]
               : Footprints;
@@ -354,6 +357,13 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                       >
                         {stop.title}
                       </h3>
+                      <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#5C616A]">
+                        <Clock className="h-3 w-3 shrink-0 text-[#76736C]" />
+                        <span>Hours:</span>
+                        <span className="font-mono-num font-medium text-[#000000]">
+                          {hoursInfo.compactRange}
+                        </span>
+                      </p>
                     </div>
 
                     <button

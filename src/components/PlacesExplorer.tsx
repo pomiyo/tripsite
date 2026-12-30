@@ -4,6 +4,7 @@ import {
   Camera,
   Car,
   ChevronRight,
+  Clock,
   Footprints,
   List,
   Map as MapIcon,
@@ -20,6 +21,7 @@ import { PLACE_CATEGORIES, PLACES, PLACES_BY_ID } from '../data/places';
 import { CategoryFilter, CustomPlan, TripDay } from '../types';
 import { getPlaceAssignedDays } from '../utils/customPlan';
 import { estimateTravelBetween, googleMapsUrl } from '../utils/geo';
+import { getPlaceHoursInfo } from '../utils/hours';
 import { AddToTripControl } from './AddToTripControl';
 import { LeafletMap, MapStopMarker, RouteLineSpec } from './LeafletMap';
 import { PlaceDetailCard } from './PlaceDetailCard';
@@ -129,6 +131,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
   const selectedMapsHref =
     selectedPlace.googleMapsUrl ||
     googleMapsUrl(selectedPlace.lat, selectedPlace.lng, selectedPlace.name);
+  const selectedHours = getPlaceHoursInfo(selectedPlace);
 
   return (
     <div
@@ -304,6 +307,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               const mapsHref =
                 place.googleMapsUrl ||
                 googleMapsUrl(place.lat, place.lng, place.name);
+              const hoursInfo = getPlaceHoursInfo(place);
 
               return (
                 <div
@@ -385,6 +389,26 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                       <p className="mt-1 line-clamp-1 text-[11.5px] text-[#4A4A4A]">
                         {place.tagline}
                       </p>
+
+                      {/* Opening & Closing Time Row */}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[10.5px] text-[#4A4A4A]">
+                        <Clock className="h-3 w-3 shrink-0 text-[#76736C]" />
+                        <span className="font-mono-num font-medium text-[#000000]">
+                          {hoursInfo.compactRange}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded px-1 py-0.2 text-[9.5px] font-semibold ${
+                            hoursInfo.live.state === 'open' ||
+                            hoursInfo.live.state === 'open24'
+                              ? 'bg-[#157F53]/12 text-[#157F53]'
+                              : hoursInfo.live.state === 'closed'
+                              ? 'bg-[#FF9398]/30 text-[#000000]'
+                              : 'bg-[#ECD06F]/45 text-[#000000]'
+                          }`}
+                        >
+                          {hoursInfo.live.label}
+                        </span>
+                      </div>
 
                       {place.warningBadge && (
                         <p className="mt-1 flex items-center gap-1 truncate rounded bg-[#FF9398]/18 px-1.5 py-0.5 text-[10.5px] font-medium text-[#000000]">
@@ -588,6 +612,23 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               <h3 className="truncate text-sm font-semibold text-[#111315]">
                 {selectedPlace.name}
               </h3>
+              <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#4A4A4A]">
+                <Clock className="h-3 w-3 shrink-0 text-[#76736C]" />
+                <span className="font-mono-num truncate font-medium text-[#000000]">
+                  {selectedHours.compactRange}
+                </span>
+                <span className="text-black/20">·</span>
+                <span
+                  className={
+                    selectedHours.live.state === 'open' ||
+                    selectedHours.live.state === 'open24'
+                      ? 'font-semibold text-[#157F53]'
+                      : 'font-semibold text-[#000000]'
+                  }
+                >
+                  {selectedHours.live.label}
+                </span>
+              </p>
               <div className="mt-1.5 flex items-center gap-1.5">
                 <AddToTripControl
                   placeId={selectedPlace.id}
@@ -626,6 +667,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               const mapsHref =
                 place.googleMapsUrl ||
                 googleMapsUrl(place.lat, place.lng, place.name);
+              const hoursInfo = getPlaceHoursInfo(place);
               return (
                 <div
                   key={place.id}
@@ -673,6 +715,24 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                       </p>
                       <p className="mt-0.5 line-clamp-1 text-xs text-[#5C616A]">
                         {place.tagline}
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-center gap-1 text-[10.5px] text-[#4A4A4A]">
+                        <Clock className="h-3 w-3 shrink-0 text-[#76736C]" />
+                        <span className="font-mono-num font-medium text-[#000000]">
+                          {hoursInfo.compactRange}
+                        </span>
+                        <span
+                          className={`rounded px-1 py-0.2 text-[9.5px] font-semibold ${
+                            hoursInfo.live.state === 'open' ||
+                            hoursInfo.live.state === 'open24'
+                              ? 'bg-[#157F53]/12 text-[#157F53]'
+                              : hoursInfo.live.state === 'closed'
+                              ? 'bg-[#FF9398]/30 text-[#000000]'
+                              : 'bg-[#ECD06F]/45 text-[#000000]'
+                          }`}
+                        >
+                          {hoursInfo.live.label}
+                        </span>
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         <AddToTripControl
