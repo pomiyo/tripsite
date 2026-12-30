@@ -187,7 +187,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 37 Santa Fe & Bantayan spots…"
+                  placeholder={`Search ${PLACES.length} Santa Fe & Bantayan spots…`}
                   aria-label="Search Santa Fe and Bantayan places"
                   className="w-full rounded-lg border border-black/10 bg-[#F7F6F2] py-2 pl-8.5 pr-8 text-xs font-medium text-[#111315] placeholder:text-[#8A8F98] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
                 />
@@ -483,7 +483,7 @@ export const PlacesExplorer: React.FC<PlacesExplorerProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 37 spots…"
+              placeholder={`Search ${PLACES.length} spots…`}
               className="w-full rounded-lg bg-transparent py-1.5 pl-8 pr-6 text-xs font-medium text-[#111315] placeholder:text-[#8A8F98] outline-none"
             />
             {searchQuery && (

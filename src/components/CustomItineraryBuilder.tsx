@@ -13,7 +13,9 @@ import {
   GripVertical,
   Link2,
   List,
+  Loader2,
   Map as MapIcon,
+  MapPin,
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
@@ -27,8 +29,27 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { PLACE_CATEGORIES, PLACES, PLACES_BY_ID } from '../data/places';
-import { CategoryFilter, CustomPlan, CustomStop, TripDay } from '../types';
+import { PLACE_CATEGORIES, PLACES } from '../data/places';
+import {
+  CategoryFilter,
+  CustomPlaceData,
+  CustomPlan,
+  CustomStop,
+  Place,
+  PlaceCategory,
+  TripDay,
+} from '../types';
+import {
+  AREA_ANCHORS,
+  findPlaceOnBantayanMap,
+  hasStopCoords,
+  loadSavedCustomPlaces,
+  OsmSearchHit,
+  parseLocationFromText,
+  resolveStopPlace,
+  saveCustomPlacesList,
+  SavedCustomPlace,
+} from '../utils/customPlace';
 import {
   buildRecommendedCustomPlan,
   buildShareableCustomPlanUrl,
@@ -103,8 +124,39 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const [fitTrigger, setFitTrigger] = useState<string>('custom-1-0');
 
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
+  const [pickerTab, setPickerTab] = useState<'verified' | 'custom'>('verified');
   const [pickerCategory, setPickerCategory] = useState<CategoryFilter>('All');
   const [pickerSearch, setPickerSearch] = useState<string>('');
+
+  // Reusable user-created custom places (saved on device)
+  const [savedCustomPlaces, setSavedCustomPlaces] = useState<
+    SavedCustomPlace[]
+  >(loadSavedCustomPlaces);
+  const [customName, setCustomName] = useState('');
+  const [customCategory, setCustomCategory] =
+    useState<PlaceCategory>('Food & Eats');
+  const [customArea, setCustomArea] = useState<Place['area']>('Santa Fe');
+  const [customHours, setCustomHours] = useState('');
+  const [customFee, setCustomFee] = useState('');
+  const [customLocationInput, setCustomLocationInput] = useState('');
+  const [customCoords, setCustomCoords] = useState<{
+    lat: number;
+    lng: number;
+    label: string;
+    isOnBantayan: boolean;
+  } | null>(null);
+  const [customMapsUrl, setCustomMapsUrl] = useState<string | undefined>(
+    undefined
+  );
+  const [customTime, setCustomTime] = useState('');
+  const [customNote, setCustomNote] = useState('');
+  const [osmSearching, setOsmSearching] = useState(false);
+  const [osmHits, setOsmHits] = useState<OsmSearchHit[]>([]);
+  const [osmNotice, setOsmNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    saveCustomPlacesList(savedCustomPlaces);
+  }, [savedCustomPlaces]);
 
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -138,7 +190,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
   const activeStop: CustomStop | null =
     dayStops.find((s) => s.uid === selectedStopUid) ?? dayStops[0] ?? null;
-  const activePlace = activeStop ? PLACES_BY_ID[activeStop.placeId] : null;
+  const activePlace = activeStop ? resolveStopPlace(activeStop) : null;
 
   const routeStats = useMemo(() => computeDayRouteStats(dayStops), [dayStops]);
   const feesSummary = useMemo(
@@ -149,7 +201,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const mapMarkers: MapStopMarker[] = useMemo(() => {
     return dayStops
       .map((stop, idx) => {
-        const place = PLACES_BY_ID[stop.placeId];
+        if (!hasStopCoords(stop)) return null;
+        const place = resolveStopPlace(stop);
         if (!place) return null;
         return {
           place,
@@ -163,10 +216,11 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const routeLines: RouteLineSpec[] = useMemo(() => {
     const lines: RouteLineSpec[] = [];
     for (let i = 0; i < dayStops.length - 1; i++) {
-      const p1 = PLACES_BY_ID[dayStops[i].placeId];
-      const p2 = PLACES_BY_ID[dayStops[i + 1].placeId];
       const leg = routeStats.legs[i];
-      if (!p1 || !p2 || !leg || leg.estimate.isSamePoint) continue;
+      if (!leg || leg.estimate.isSamePoint) continue;
+      const p1 = resolveStopPlace(dayStops[i]);
+      const p2 = resolveStopPlace(dayStops[i + 1]);
+      if (!p1 || !p2) continue;
       const isSea = leg.estimate.mode === 'boat';
       lines.push({
         points: [
@@ -201,6 +255,129 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
     onChangePlan({ ...plan, [activeDay]: [...plan[activeDay], newStop] });
     setSelectedStopUid(newStop.uid);
     setFitTrigger(`add-${activeDay}-${Date.now()}`);
+  };
+
+  const addCustomPlaceStop = (
+    data: CustomPlaceData,
+    opts?: { time?: string; note?: string; saveForReuse?: boolean }
+  ) => {
+    const uid = makeStopUid();
+    const newStop: CustomStop = {
+      uid,
+      placeId: `custom:${uid}`,
+      customPlace: data,
+      time: opts?.time?.trim() || undefined,
+      note: opts?.note?.trim() || undefined,
+    };
+    onChangePlan({ ...plan, [activeDay]: [...plan[activeDay], newStop] });
+    setSelectedStopUid(uid);
+    setFitTrigger(`add-custom-${activeDay}-${Date.now()}`);
+
+    if (opts?.saveForReuse) {
+      setSavedCustomPlaces((prev) => {
+        const exists = prev.some(
+          (p) => p.name.toLowerCase() === data.name.toLowerCase()
+        );
+        if (exists) return prev;
+        return [
+          { ...data, id: `saved-${Date.now()}`, createdAt: Date.now() },
+          ...prev,
+        ];
+      });
+    }
+  };
+
+  const handleLocationInputChange = (val: string) => {
+    setCustomLocationInput(val);
+    setOsmNotice(null);
+    const parsed = parseLocationFromText(val);
+    if (parsed) {
+      setCustomCoords({
+        lat: parsed.lat,
+        lng: parsed.lng,
+        label: parsed.isOnBantayan
+          ? `Pinned (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
+          : `Coordinates outside Bantayan (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`,
+        isOnBantayan: parsed.isOnBantayan,
+      });
+      if (parsed.googleMapsUrl) setCustomMapsUrl(parsed.googleMapsUrl);
+    } else if (!val.trim()) {
+      setCustomCoords(null);
+      setCustomMapsUrl(undefined);
+    } else if (/^https?:\/\//i.test(val.trim())) {
+      setCustomMapsUrl(val.trim());
+    }
+  };
+
+  const handleFindOnMap = async () => {
+    const query = customName.trim() || customLocationInput.trim();
+    if (!query) {
+      setOsmNotice('Type a place name first, then tap Find on Map.');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setOsmNotice('Offline right now — pick a quick Santa Fe / Bantayan area pin below.');
+      return;
+    }
+    setOsmSearching(true);
+    setOsmNotice(null);
+    setOsmHits([]);
+    try {
+      const hits = await findPlaceOnBantayanMap(query);
+      if (hits.length === 0) {
+        setOsmNotice(
+          'No exact pin found on OpenStreetMap. Paste a Google Maps link or pick a quick area pin below.'
+        );
+      } else if (hits.length === 1) {
+        setCustomCoords({
+          lat: hits[0].lat,
+          lng: hits[0].lng,
+          label: hits[0].displayName.split(',').slice(0, 2).join(', '),
+          isOnBantayan: true,
+        });
+      } else {
+        setOsmHits(hits);
+      }
+    } catch {
+      setOsmNotice('Could not reach map search — pick an area pin below.');
+    } finally {
+      setOsmSearching(false);
+    }
+  };
+
+  const handleCreateCustomSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = customName.trim();
+    if (!trimmedName) return;
+    const feeNum = parseFloat(customFee);
+    const data: CustomPlaceData = {
+      name: trimmedName,
+      category: customCategory,
+      area: customArea,
+      hours: customHours.trim() || undefined,
+      feePerPax: !Number.isNaN(feeNum) && feeNum > 0 ? Math.round(feeNum) : undefined,
+      lat: customCoords?.lat,
+      lng: customCoords?.lng,
+      googleMapsUrl: customMapsUrl,
+    };
+    addCustomPlaceStop(data, {
+      time: customTime,
+      note: customNote,
+      saveForReuse: true,
+    });
+    // Reset form & close modal
+    setCustomName('');
+    setCustomHours('');
+    setCustomFee('');
+    setCustomLocationInput('');
+    setCustomCoords(null);
+    setCustomMapsUrl(undefined);
+    setCustomTime('');
+    setCustomNote('');
+    setOsmHits([]);
+    setOsmNotice(null);
+    setPickerSearch('');
+    setPickerOpen(false);
   };
 
   const removeStop = (uid: string) => {
@@ -542,7 +719,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
               <div className="space-y-1">
                 {dayStops.map((stop, idx) => {
-                  const place = PLACES_BY_ID[stop.placeId];
+                  const place = resolveStopPlace(stop);
                   if (!place) return null;
                   const isSelected = activeStop?.uid === stop.uid;
                   const prevLeg = idx > 0 ? routeStats.legs[idx - 1] : null;
@@ -551,6 +728,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                     : Footprints;
                   const warnings = getAutoWarningsForPlace(place);
                   const hoursInfo = getPlaceHoursInfo(place);
+                  const isPinned = hasStopCoords(stop);
 
                   return (
                     <div key={stop.uid}>
@@ -607,18 +785,30 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                           <div className="flex min-w-0 items-start gap-1.5">
                             <GripVertical className="mt-0.5 hidden h-3.5 w-3.5 cursor-grab text-black/20 lg:block" />
                             <div className="min-w-0">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedStopUid(stop.uid);
-                                  setDesktopDetailOpen(true);
-                                  setMobileSheetOpen(true);
-                                }}
-                                className="truncate text-left text-[13.5px] font-semibold text-[#111315] hover:text-[#0D6E82]"
-                              >
-                                {place.name}
-                              </button>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedStopUid(stop.uid);
+                                    setDesktopDetailOpen(true);
+                                    setMobileSheetOpen(true);
+                                  }}
+                                  className="truncate text-left text-[13.5px] font-semibold text-[#111315] hover:underline"
+                                >
+                                  {place.name}
+                                </button>
+                                {stop.customPlace && (
+                                  <span className="rounded bg-[#ECD06F]/60 px-1.5 py-0.2 text-[9.5px] font-semibold text-[#000000]">
+                                    Custom
+                                  </span>
+                                )}
+                                {!isPinned && (
+                                  <span className="rounded bg-black/6 px-1.5 py-0.2 text-[9.5px] font-medium text-[#76736C]">
+                                    No map pin
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-[10.5px] text-[#5C616A]">
                                 <span className="font-medium text-[#000000]">
                                   {place.category}
@@ -923,164 +1113,512 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
         </div>
       )}
 
-      {/* SEARCHABLE "ADD A PLACE" MODAL */}
+      {/* SEARCHABLE "ADD A PLACE" MODAL (Verified Spots + Any Custom Place) */}
       {pickerOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onClick={() => setPickerOpen(false)}
         >
           <div
-            className="animate-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-black/15 bg-white/90 shadow-2xl backdrop-blur-2xl sm:rounded-2xl"
+            className="animate-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-black/15 bg-white/94 shadow-2xl backdrop-blur-2xl sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-black/8 px-5 py-4">
-              <div>
-                <p className="text-[11px] font-medium text-[#0D6E82]">
-                  Add to Day {activeDay} · {formatDayShort(tripDates[activeDay])}
-                </p>
-                <h3 className="font-editorial text-2xl text-[#111315]">
-                  Select from 37 Verified Spots
-                </h3>
+            {/* Modal Header + Mode Tabs */}
+            <div className="space-y-3 border-b border-black/8 px-5 py-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-semibold text-[#000000]">
+                    Add to Day {activeDay} · {formatDayShort(tripDates[activeDay])}
+                  </p>
+                  <h3 className="font-editorial text-2xl text-[#000000]">
+                    {pickerTab === 'verified'
+                      ? `Pick from ${PLACES.length} Verified Spots`
+                      : 'Add Any Custom Place'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#4A4A4A] hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPickerOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[#5C616A] hover:bg-black/5"
-              >
-                <X className="h-4 w-4" />
-              </button>
+
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#000000] p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setPickerTab('verified')}
+                  className={`rounded-md px-3 py-1.5 transition ${
+                    pickerTab === 'verified'
+                      ? 'bg-[#ECD06F] text-[#000000]'
+                      : 'text-white/75 hover:text-white'
+                  }`}
+                >
+                  Verified Spots ({PLACES.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTab('custom')}
+                  className={`inline-flex items-center justify-center gap-1 rounded-md px-3 py-1.5 transition ${
+                    pickerTab === 'custom'
+                      ? 'bg-[#FF9398] text-[#000000]'
+                      : 'text-white/75 hover:text-white'
+                  }`}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  New Custom Place
+                </button>
+              </div>
             </div>
 
-            <div className="space-y-2.5 border-b border-black/8 px-5 py-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F98]" />
-                <input
-                  type="text"
-                  value={pickerSearch}
-                  onChange={(e) => setPickerSearch(e.target.value)}
-                  placeholder="Search places (e.g., Ruins, Virgin Island, Burrito, Cafe)…"
-                  autoFocus
-                  className="w-full rounded-lg border border-black/12 bg-[#FAF9F6] py-2 pl-9 pr-8 text-xs text-[#111315] focus:border-[#0D6E82] focus:bg-white focus:outline-none"
-                />
-              </div>
+            {pickerTab === 'verified' ? (
+              <>
+                <div className="space-y-2.5 border-b border-black/8 px-5 py-3">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#76736C]" />
+                    <input
+                      type="text"
+                      value={pickerSearch}
+                      onChange={(e) => setPickerSearch(e.target.value)}
+                      placeholder="Search places (e.g., Abtanan, Ruins, Virgin Island, Cafe)…"
+                      autoFocus
+                      className="w-full rounded-lg border border-black/12 bg-[#FAF8F3] py-2 pl-9 pr-8 text-xs text-[#000000] focus:border-[#000000] focus:bg-white focus:outline-none"
+                    />
+                  </div>
 
-              <div className="flex items-center gap-1 overflow-x-auto pb-0.5 coastal-scroll">
-                {PLACE_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setPickerCategory(cat)}
-                    className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
-                      pickerCategory === cat
-                        ? 'bg-[#111315] text-white'
-                        : 'text-[#5C616A] hover:bg-black/5'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex-1 divide-y divide-black/7 overflow-y-auto px-5 coastal-scroll">
-              {pickerPlaces.map((place) => {
-                const alreadyInDay = dayStops.some(
-                  (s) => s.placeId === place.id
-                );
-                const photo = place.photos[0];
-                const hoursInfo = getPlaceHoursInfo(place);
-                return (
-                  <div
-                    key={place.id}
-                    className="flex items-center justify-between gap-3 py-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${photo.fallbackGradient}`}
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5 coastal-scroll">
+                    {PLACE_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setPickerCategory(cat)}
+                        className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                          pickerCategory === cat
+                            ? 'bg-[#000000] text-[#ECD06F]'
+                            : 'text-[#4A4A4A] hover:bg-[#ECD06F]/30'
+                        }`}
                       >
-                        <img
-                          src={photo.url}
-                          alt={place.name}
-                          loading="lazy"
-                          onError={(e) => {
-                            const img = e.currentTarget;
-                            if (img.dataset.fb === '1') {
-                              img.style.display = 'none';
-                              return;
-                            }
-                            img.dataset.fb = '1';
-                            img.src = photo.fallbackUrl;
-                          }}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[#111315]">
-                          {place.name}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-[#5C616A]">
-                          {place.rating && (
-                            <span className="inline-flex items-center gap-0.5 font-semibold text-[#111315]">
-                              <Star className="h-2.5 w-2.5 fill-[#111315] text-[#111315]" />
-                              {place.rating.toFixed(1)}
-                            </span>
-                          )}
-                          <span className="font-medium text-[#000000]">
-                            {place.category}
-                          </span>
-                          <span>·</span>
-                          <span>{place.area}</span>
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex-1 divide-y divide-black/7 overflow-y-auto px-5 coastal-scroll">
+                  {pickerPlaces.length === 0 && (
+                    <div className="py-8 text-center">
+                      <p className="text-xs text-[#4A4A4A]">
+                        “{pickerSearch}” isn’t in the built-in list yet.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomName(pickerSearch.trim());
+                          setPickerTab('custom');
+                        }}
+                        className="pharrell-yellow-pill mt-3 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add “{pickerSearch.trim() || 'New Place'}” as a Custom
+                        Place
+                      </button>
+                    </div>
+                  )}
+
+                  {pickerPlaces.map((place) => {
+                    const alreadyInDay = dayStops.some(
+                      (s) => s.placeId === place.id
+                    );
+                    const photo = place.photos[0];
+                    const hoursInfo = getPlaceHoursInfo(place);
+                    return (
+                      <div
+                        key={place.id}
+                        className="flex items-center justify-between gap-3 py-3"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${photo.fallbackGradient}`}
+                          >
+                            <img
+                              src={photo.url}
+                              alt={place.name}
+                              loading="lazy"
+                              onError={(e) => {
+                                const img = e.currentTarget;
+                                if (img.dataset.fb === '1') {
+                                  img.style.display = 'none';
+                                  return;
+                                }
+                                img.dataset.fb = '1';
+                                img.src = photo.fallbackUrl;
+                              }}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#000000]">
+                              {place.name}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-[#4A4A4A]">
+                              {place.rating && (
+                                <span className="inline-flex items-center gap-0.5 font-semibold text-[#000000]">
+                                  <Star className="h-2.5 w-2.5 fill-[#ECD06F] text-[#B59224]" />
+                                  {place.rating.toFixed(1)}
+                                </span>
+                              )}
+                              <span className="font-medium text-[#000000]">
+                                {place.category}
+                              </span>
+                              <span>·</span>
+                              <span>{place.area}</span>
+                            </div>
+                            <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#4A4A4A]">
+                              <Clock className="h-2.5 w-2.5 shrink-0 text-[#76736C]" />
+                              <span className="font-mono-num font-medium text-[#000000]">
+                                {hoursInfo.compactRange}
+                              </span>
+                              {hoursInfo.note && (
+                                <span className="truncate text-[#76736C]">
+                                  · {hoursInfo.note}
+                                </span>
+                              )}
+                            </p>
+                          </div>
                         </div>
-                        <p className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#4A4A4A]">
-                          <Clock className="h-2.5 w-2.5 shrink-0 text-[#76736C]" />
-                          <span className="font-mono-num font-medium text-[#000000]">
-                            {hoursInfo.compactRange}
-                          </span>
-                          {hoursInfo.note && (
-                            <span className="truncate text-[#76736C]">
-                              · {hoursInfo.note}
-                            </span>
+
+                        <button
+                          type="button"
+                          onClick={() => addPlaceToActiveDay(place.id)}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                            alreadyInDay
+                              ? 'bg-[#ECD06F]/60 text-[#000000] ring-1 ring-black/15'
+                              : 'bg-[#000000] text-[#ECD06F] hover:bg-[#1f1f1f]'
+                          }`}
+                        >
+                          {alreadyInDay ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              Added
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-3.5 w-3.5" />
+                              Add
+                            </>
                           )}
-                        </p>
+                        </button>
                       </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              /* NEW CUSTOM PLACE FORM + SAVED CUSTOM PLACES */
+              <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 coastal-scroll">
+                <form onSubmit={handleCreateCustomSubmit} className="space-y-3.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#000000]">
+                      Place or Establishment Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder="e.g., My Resort, Hidden Seafood Grill, Secret Cafe"
+                      required
+                      autoFocus
+                      className="mt-1 w-full rounded-lg border border-black/15 bg-[#FAF8F3] px-3 py-2 text-xs font-medium text-[#000000] focus:border-[#000000] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4A4A]">
+                        Category
+                      </label>
+                      <select
+                        value={customCategory}
+                        onChange={(e) =>
+                          setCustomCategory(e.target.value as PlaceCategory)
+                        }
+                        className="mt-1 w-full rounded-lg border border-black/12 bg-white px-2.5 py-2 text-xs font-medium text-[#000000] focus:border-[#000000] focus:outline-none"
+                      >
+                        <option value="Food & Eats">Food &amp; Eats</option>
+                        <option value="Cafes">Cafes</option>
+                        <option value="Beaches">Beaches</option>
+                        <option value="Bars & Nightlife">
+                          Bars &amp; Nightlife
+                        </option>
+                        <option value="Resorts">Resorts</option>
+                        <option value="Nature & Culture">
+                          Nature &amp; Culture
+                        </option>
+                        <option value="Markets">Markets</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4A4A]">
+                        Area
+                      </label>
+                      <select
+                        value={customArea}
+                        onChange={(e) =>
+                          setCustomArea(e.target.value as Place['area'])
+                        }
+                        className="mt-1 w-full rounded-lg border border-black/12 bg-white px-2.5 py-2 text-xs font-medium text-[#000000] focus:border-[#000000] focus:outline-none"
+                      >
+                        <option value="Santa Fe">Santa Fe</option>
+                        <option value="Bantayan Center">Bantayan Center</option>
+                        <option value="Offshore Santa Fe">
+                          Offshore Santa Fe
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4A4A]">
+                        Opening–Closing Hours (optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={customHours}
+                        onChange={(e) => setCustomHours(e.target.value)}
+                        placeholder="e.g., 10:00 AM – 10:00 PM"
+                        className="mt-1 w-full rounded-lg border border-black/12 bg-[#FAF8F3] px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#4A4A4A]">
+                        Est. Fee / Person ₱ (optional)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={customFee}
+                        onChange={(e) => setCustomFee(e.target.value)}
+                        placeholder="e.g., 100 or leave blank"
+                        className="font-mono-num mt-1 w-full rounded-lg border border-black/12 bg-[#FAF8F3] px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Easy Map Pin Section */}
+                  <div className="space-y-2 rounded-xl border border-black/10 bg-[#FAF8F3] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#000000]">
+                        <MapPin className="h-3.5 w-3.5" />
+                        Map Pin (optional — works offline too)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleFindOnMap}
+                        disabled={osmSearching}
+                        className="inline-flex items-center gap-1 rounded-md bg-[#000000] px-2.5 py-1 text-[10.5px] font-semibold text-[#ECD06F] hover:bg-[#1f1f1f] disabled:opacity-50"
+                      >
+                        {osmSearching ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Search className="h-3 w-3" />
+                        )}
+                        Find on Map
+                      </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => addPlaceToActiveDay(place.id)}
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                        alreadyInDay
-                          ? 'bg-[#157F53]/10 text-[#157F53] ring-1 ring-[#157F53]/25'
-                          : 'bg-[#111315] text-white hover:bg-[#252A30]'
-                      }`}
-                    >
-                      {alreadyInDay ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          Added
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-3.5 w-3.5" />
-                          Add
-                        </>
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+                    <input
+                      type="text"
+                      value={customLocationInput}
+                      onChange={(e) => handleLocationInputChange(e.target.value)}
+                      placeholder="Paste a Google Maps link or coordinates (11.1523, 123.8058)…"
+                      className="w-full rounded-lg border border-black/12 bg-white px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:outline-none"
+                    />
 
-            <div className="flex items-center justify-between border-t border-black/8 bg-[#FAF9F6] px-5 py-3 text-xs">
-              <span className="text-[#5C616A]">
+                    {/* Quick Area Pin Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10.5px]">
+                      <span className="text-[#76736C]">Quick pin:</span>
+                      {AREA_ANCHORS.map((anchor) => (
+                        <button
+                          key={anchor.id}
+                          type="button"
+                          onClick={() => {
+                            setCustomArea(anchor.area);
+                            setCustomCoords({
+                              lat: anchor.lat,
+                              lng: anchor.lng,
+                              label: anchor.label,
+                              isOnBantayan: true,
+                            });
+                            setOsmHits([]);
+                            setOsmNotice(null);
+                          }}
+                          className={`rounded-md px-2 py-1 font-medium transition ${
+                            customCoords?.label === anchor.label
+                              ? 'bg-[#000000] text-[#ECD06F]'
+                              : 'bg-white text-[#4A4A4A] ring-1 ring-black/10 hover:bg-[#ECD06F]/35 hover:text-[#000000]'
+                          }`}
+                        >
+                          {anchor.label}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomCoords(null);
+                          setOsmHits([]);
+                        }}
+                        className={`rounded-md px-2 py-1 font-medium transition ${
+                          !customCoords
+                            ? 'bg-[#000000] text-[#ECD06F]'
+                            : 'bg-white text-[#76736C] ring-1 ring-black/10 hover:text-[#000000]'
+                        }`}
+                      >
+                        No map pin
+                      </button>
+                    </div>
+
+                    {customCoords && (
+                      <p
+                        className={`flex items-center gap-1.5 text-[11px] font-medium ${
+                          customCoords.isOnBantayan
+                            ? 'text-[#157F53]'
+                            : 'text-[#C81E37]'
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5 shrink-0" />
+                        <span>{customCoords.label}</span>
+                      </p>
+                    )}
+
+                    {osmNotice && (
+                      <p className="text-[11px] text-[#4A4A4A]">{osmNotice}</p>
+                    )}
+
+                    {osmHits.length > 0 && (
+                      <div className="divide-y divide-black/7 rounded-lg border border-black/10 bg-white">
+                        {osmHits.map((hit, hi) => (
+                          <button
+                            key={hi}
+                            type="button"
+                            onClick={() => {
+                              setCustomCoords({
+                                lat: hit.lat,
+                                lng: hit.lng,
+                                label: hit.displayName
+                                  .split(',')
+                                  .slice(0, 2)
+                                  .join(', '),
+                                isOnBantayan: true,
+                              });
+                              setOsmHits([]);
+                            }}
+                            className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[11px] hover:bg-[#ECD06F]/25"
+                          >
+                            <span className="truncate font-medium text-[#000000]">
+                              {hit.displayName}
+                            </span>
+                            <span className="shrink-0 font-semibold text-[#000000]">
+                              Use pin
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Optional Visit Time & Note */}
+                  <div className="grid grid-cols-12 gap-2">
+                    <input
+                      type="text"
+                      value={customTime}
+                      onChange={(e) => setCustomTime(e.target.value)}
+                      placeholder="Visit time (e.g., 6:30 PM)"
+                      className="col-span-5 rounded-lg border border-black/12 bg-[#FAF8F3] px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:bg-white focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={customNote}
+                      onChange={(e) => setCustomNote(e.target.value)}
+                      placeholder="Short note (e.g., Seafood dinner)"
+                      className="col-span-7 rounded-lg border border-black/12 bg-[#FAF8F3] px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2.5 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1f1f1f]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add to Day {activeDay} Itinerary
+                  </button>
+                </form>
+
+                {/* Reusable Saved Custom Places */}
+                {savedCustomPlaces.length > 0 && (
+                  <div className="border-t border-black/8 pt-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4A4A4A]">
+                      Your Saved Custom Places ({savedCustomPlaces.length})
+                    </p>
+                    <div className="mt-2 divide-y divide-black/7">
+                      {savedCustomPlaces.map((sp) => (
+                        <div
+                          key={sp.id}
+                          className="flex items-center justify-between gap-2 py-2.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-[#000000]">
+                              {sp.name}
+                            </p>
+                            <p className="text-[10.5px] text-[#76736C]">
+                              {sp.category} · {sp.area}
+                              {sp.hours ? ` · ${sp.hours}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                addCustomPlaceStop(sp);
+                                setPickerOpen(false);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md bg-[#ECD06F]/65 px-2.5 py-1 text-[11px] font-semibold text-[#000000] hover:bg-[#ECD06F]"
+                            >
+                              <Plus className="h-3 w-3" />
+                              Add
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${sp.name}`}
+                              onClick={() =>
+                                setSavedCustomPlaces((prev) =>
+                                  prev.filter((x) => x.id !== sp.id)
+                                )
+                              }
+                              className="p-1 text-[#76736C] hover:text-[#C81E37]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between border-t border-black/8 bg-[#FAF8F3] px-5 py-3 text-xs">
+              <span className="text-[#4A4A4A]">
                 Day {activeDay}:{' '}
-                <strong className="text-[#111315]">{dayStops.length}</strong>{' '}
+                <strong className="text-[#000000]">{dayStops.length}</strong>{' '}
                 stops
               </span>
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="rounded-lg bg-[#111315] px-4 py-1.5 font-semibold text-white"
+                className="rounded-lg bg-[#000000] px-4 py-1.5 font-semibold text-white"
               >
                 Done
               </button>

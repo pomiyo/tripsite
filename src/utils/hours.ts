@@ -154,6 +154,18 @@ export const PLACE_SCHEDULES: Record<string, PlaceScheduleSpec> = {
     openLabel: '8:00 AM',
     closeLabel: '1:00 AM',
   },
+  'abtanan-sa-isla': {
+    daily: { openMin: hm(11, 0), closeMin: hm(21, 0) },
+    byDay: {
+      5: { openMin: hm(11, 0), closeMin: hm(23, 0) },
+      6: { openMin: hm(11, 0), closeMin: hm(23, 0) },
+      0: { openMin: hm(11, 0), closeMin: hm(23, 0) },
+    },
+    compactRange: '11:00 AM – 9/11 PM',
+    openLabel: '11:00 AM',
+    closeLabel: '9:00 PM (11 PM Fri–Sun)',
+    note: 'Open till 11 PM Fri–Sun',
+  },
   'thai-phoon': {
     daily: { openMin: hm(11, 0), closeMin: hm(21, 0) },
     byDay: {

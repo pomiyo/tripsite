@@ -1,6 +1,14 @@
 import { ITINERARY_DAYS } from '../data/itinerary';
 import { PLACES_BY_ID } from '../data/places';
-import { CustomPlan, CustomStop, Place, TripDay } from '../types';
+import {
+  CustomPlaceData,
+  CustomPlan,
+  CustomStop,
+  Place,
+  PlaceCategory,
+  TripDay,
+} from '../types';
+import { hasStopCoords, resolveStopPlace } from './customPlace';
 import {
   areDatesDefault,
   DEFAULT_TRIP_DATES,
@@ -38,9 +46,10 @@ export function buildRecommendedCustomPlan(): CustomPlan {
       uid: `rec-d${dayPlan.day}-${idx}-${stop.placeId}`,
       placeId: stop.placeId,
       time: stop.timeRange,
-      note: stop.activity.length > 78
-        ? stop.activity.slice(0, 75).trimEnd() + '…'
-        : stop.activity,
+      note:
+        stop.activity.length > 78
+          ? stop.activity.slice(0, 75).trimEnd() + '…'
+          : stop.activity,
     }));
   });
   return plan;
@@ -62,9 +71,27 @@ export function getPlaceAssignedDays(
 
 // ---------------------------------------------------------------------------
 // Compact URL Hash Serialization (#custom-plan=<url-safe-base64>)
+// Supports both built-in place IDs and user-created custom stops!
 // ---------------------------------------------------------------------------
 
-type CompactStopTuple = [string] | [string, string] | [string, string, string];
+interface CompactCustomPlace {
+  n: string;
+  c: PlaceCategory;
+  a: Place['area'];
+  ad?: string;
+  la?: number;
+  ln?: number;
+  h?: string;
+  f?: number;
+  u?: string;
+}
+
+type CompactStopTuple =
+  | [string]
+  | [string, string]
+  | [string, string, string]
+  | ['~', string, string, CompactCustomPlace];
+
 type CompactPayload =
   | [CompactStopTuple[], CompactStopTuple[], CompactStopTuple[]]
   | [
@@ -73,6 +100,22 @@ type CompactPayload =
       CompactStopTuple[],
       [string, string, string]
     ];
+
+const VALID_CATEGORIES = new Set<PlaceCategory>([
+  'Beaches',
+  'Food & Eats',
+  'Cafes',
+  'Bars & Nightlife',
+  'Resorts',
+  'Nature & Culture',
+  'Markets',
+]);
+
+const VALID_AREAS = new Set<Place['area']>([
+  'Santa Fe',
+  'Offshore Santa Fe',
+  'Bantayan Center',
+]);
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -101,6 +144,25 @@ export function encodeCustomPlanToHash(
     stops.map((s) => {
       const t = (s.time || '').trim();
       const n = (s.note || '').trim();
+      if (s.customPlace) {
+        const cp = s.customPlace;
+        const compact: CompactCustomPlace = {
+          n: cp.name.trim(),
+          c: cp.category,
+          a: cp.area,
+        };
+        if (cp.address?.trim()) compact.ad = cp.address.trim();
+        if (typeof cp.lat === 'number' && typeof cp.lng === 'number') {
+          compact.la = Number(cp.lat.toFixed(6));
+          compact.ln = Number(cp.lng.toFixed(6));
+        }
+        if (cp.hours?.trim()) compact.h = cp.hours.trim();
+        if (typeof cp.feePerPax === 'number' && cp.feePerPax > 0) {
+          compact.f = Math.round(cp.feePerPax);
+        }
+        if (cp.googleMapsUrl?.trim()) compact.u = cp.googleMapsUrl.trim();
+        return ['~', t, n, compact];
+      }
       if (n) return [s.placeId, t, n];
       if (t) return [s.placeId, t];
       return [s.placeId];
@@ -142,6 +204,56 @@ export function decodeSharedHash(hash: string): DecodedSharedItinerary | null {
       const result: CustomStop[] = [];
       rawDay.forEach((entry, idx) => {
         if (!Array.isArray(entry) || typeof entry[0] !== 'string') return;
+
+        // Custom user-added place stop
+        if (entry[0] === '~' && entry[3] && typeof entry[3] === 'object') {
+          const raw = entry[3] as Partial<CompactCustomPlace>;
+          const name = typeof raw.n === 'string' ? raw.n.trim() : '';
+          if (!name) return;
+          const category: PlaceCategory =
+            raw.c && VALID_CATEGORIES.has(raw.c) ? raw.c : 'Food & Eats';
+          const area: Place['area'] =
+            raw.a && VALID_AREAS.has(raw.a) ? raw.a : 'Santa Fe';
+          const customPlace: CustomPlaceData = {
+            name,
+            category,
+            area,
+            address:
+              typeof raw.ad === 'string' && raw.ad.trim()
+                ? raw.ad.trim()
+                : undefined,
+            lat:
+              typeof raw.la === 'number' && Number.isFinite(raw.la)
+                ? raw.la
+                : undefined,
+            lng:
+              typeof raw.ln === 'number' && Number.isFinite(raw.ln)
+                ? raw.ln
+                : undefined,
+            hours:
+              typeof raw.h === 'string' && raw.h.trim()
+                ? raw.h.trim()
+                : undefined,
+            feePerPax:
+              typeof raw.f === 'number' && raw.f > 0 ? raw.f : undefined,
+            googleMapsUrl:
+              typeof raw.u === 'string' && /^https?:\/\//i.test(raw.u)
+                ? raw.u
+                : undefined,
+          };
+          const uid = `shared-custom-d${dayNum}-${idx}`;
+          result.push({
+            uid,
+            placeId: `custom:${uid}`,
+            customPlace,
+            time:
+              typeof entry[1] === 'string' && entry[1] ? entry[1] : undefined,
+            note:
+              typeof entry[2] === 'string' && entry[2] ? entry[2] : undefined,
+          });
+          return;
+        }
+
         const placeId = entry[0];
         if (!PLACES_BY_ID[placeId]) return;
         result.push({
@@ -238,7 +350,7 @@ export function getAutoWarningsForPlace(place: Place): AutoWarning[] {
 }
 
 // ---------------------------------------------------------------------------
-// Day Route & Distance Calculations
+// Day Route & Distance Calculations (handles both built-in & custom stops)
 // ---------------------------------------------------------------------------
 
 export interface LegSummary {
@@ -250,22 +362,32 @@ export interface LegSummary {
 }
 
 export interface DayRouteStats {
-  legs: LegSummary[];
+  /** Indexed by stop index `i` (representing leg from stop i to stop i+1, or null if either is unpinned) */
+  legs: Array<LegSummary | null>;
   totalRoadKm: number;
   totalSeaKm: number;
   totalMinutes: number;
 }
 
 export function computeDayRouteStats(stops: CustomStop[]): DayRouteStats {
-  const legs: LegSummary[] = [];
+  const legs: Array<LegSummary | null> = [];
   let totalRoadKm = 0;
   let totalSeaKm = 0;
   let totalMinutes = 0;
 
   for (let i = 0; i < stops.length - 1; i++) {
-    const p1 = PLACES_BY_ID[stops[i].placeId];
-    const p2 = PLACES_BY_ID[stops[i + 1].placeId];
-    if (!p1 || !p2) continue;
+    const s1 = stops[i];
+    const s2 = stops[i + 1];
+    if (!hasStopCoords(s1) || !hasStopCoords(s2)) {
+      legs.push(null);
+      continue;
+    }
+    const p1 = resolveStopPlace(s1);
+    const p2 = resolveStopPlace(s2);
+    if (!p1 || !p2) {
+      legs.push(null);
+      continue;
+    }
 
     const est = estimateTravelBetween(p1, p2);
     const kmVal = est.distanceKm;
@@ -281,8 +403,8 @@ export function computeDayRouteStats(stops: CustomStop[]): DayRouteStats {
     }
 
     legs.push({
-      fromStopId: stops[i].uid,
-      toStopId: stops[i + 1].uid,
+      fromStopId: s1.uid,
+      toStopId: s2.uid,
       estimate: est,
       kmValue: kmVal,
       minutesValue: minsVal,
@@ -373,6 +495,26 @@ export function estimateCustomPlanFees(
 
   ([1, 2, 3] as TripDay[]).forEach((day) => {
     plan[day].forEach((stop) => {
+      // Custom user-entered per-person fee
+      if (stop.customPlace) {
+        const fee = stop.customPlace.feePerPax;
+        if (typeof fee === 'number' && fee > 0) {
+          const dedupeKey = `custom:${stop.customPlace.name.toLowerCase()}`;
+          if (seen.has(dedupeKey)) return;
+          seen.add(dedupeKey);
+          items.push({
+            placeId: stop.placeId,
+            name: stop.customPlace.name,
+            feeNote: `₱${Math.round(fee).toLocaleString('en-PH')}/pax (custom)`,
+            perPaxMin: fee,
+            perPaxMax: fee,
+            groupMin: fee * travelers,
+            groupMax: fee * travelers,
+          });
+        }
+        return;
+      }
+
       if (seen.has(stop.placeId)) return;
       seen.add(stop.placeId);
       const spec = KNOWN_ACTIVITY_FEES[stop.placeId];
@@ -432,8 +574,10 @@ export function formatCustomPlanForChat(
     const stops = plan[day];
     const stats = computeDayRouteStats(stops);
     const distParts: string[] = [];
-    if (stats.totalRoadKm > 0) distParts.push(`${stats.totalRoadKm.toFixed(1)} km road`);
-    if (stats.totalSeaKm > 0) distParts.push(`${stats.totalSeaKm.toFixed(1)} km sea`);
+    if (stats.totalRoadKm > 0)
+      distParts.push(`${stats.totalRoadKm.toFixed(1)} km road`);
+    if (stats.totalSeaKm > 0)
+      distParts.push(`${stats.totalSeaKm.toFixed(1)} km sea`);
 
     lines.push(
       `DAY ${day} • ${formatDayShort(tripDates[day]).toUpperCase()}${
@@ -445,11 +589,14 @@ export function formatCustomPlanForChat(
       lines.push('  (No stops planned yet)');
     } else {
       stops.forEach((stop, idx) => {
-        const place = PLACES_BY_ID[stop.placeId];
+        const place = resolveStopPlace(stop);
         if (!place) return;
         const timePart = stop.time ? `[${stop.time}] ` : '';
         const notePart = stop.note ? ` — ${stop.note}` : '';
-        lines.push(`  ${idx + 1}. ${timePart}${place.name}${notePart}`);
+        const customTag = stop.customPlace ? ' (Custom)' : '';
+        lines.push(
+          `  ${idx + 1}. ${timePart}${place.name}${customTag}${notePart}`
+        );
       });
     }
     lines.push('');

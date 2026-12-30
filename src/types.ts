@@ -123,9 +123,22 @@ export interface SharedExpense {
 
 export type TripDay = 1 | 2 | 3;
 
+export interface CustomPlaceData {
+  name: string;
+  category: PlaceCategory;
+  area: Place['area'];
+  address?: string;
+  lat?: number;
+  lng?: number;
+  hours?: string;
+  feePerPax?: number;
+  googleMapsUrl?: string;
+}
+
 export interface CustomStop {
   uid: string;
   placeId: string;
+  customPlace?: CustomPlaceData;
   time?: string;
   note?: string;
 }

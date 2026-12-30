@@ -838,6 +838,37 @@ export const PLACES: Place[] = [
     ],
   },
   {
+    id: 'abtanan-sa-isla',
+    slug: 'abtanan-sa-isla',
+    name: 'Abtanan sa Isla (AbtananSaIsla)',
+    area: 'Santa Fe',
+    address: 'Saagundo St (The Hungry Beach Co. area), Poblacion, Santa Fe',
+    category: 'Food & Eats',
+    lat: 11.15235,
+    lng: 123.80582,
+    fee: '₱200–₱400/dish (affordable seafood & grill)',
+    feeShort: '₱200–₱400/dish',
+    hours: 'Mon–Thu 11:00 AM – 9:00 PM; Fri–Sun 11:00 AM – 11:00 PM',
+    tagline: 'Cozy beachfront Filipino eatery — garlic butter seafood broil, baked scallops & grilled squid',
+    description:
+      'Beloved open-air coastal eatery along Saagundo St near Kota Beach and The Hungry Beach Co. serving generous, budget-friendly Filipino comfort food, spicy mixed seafood broil, cheesy baked scallops, and grilled pusit with occasional acoustic live music.',
+    tips: [
+      'Great value for groups—order garlic butter seafood broil, cheesy scallops, and grilled squid to share.',
+      'Open late until 11:00 PM on Fri–Sun, only a 4-minute walk from Kota Beach.',
+      'Bring cash as a backup for casual open-air stalls along Saagundo St.',
+    ],
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=AbtananSaIsla+Saagundo+St+Santa+Fe+Bantayan+Cebu',
+    refFromKota: calcRefFromKota(11.15235, 123.80582),
+    photos: [
+      makePhoto(
+        'abtanan-sa-isla',
+        'Food & Eats',
+        'Abtanan sa Isla — open-air beachfront seafood & Filipino grill in Santa Fe'
+      ),
+    ],
+  },
+  {
     id: 'thai-phoon',
     slug: 'thai-phoon',
     name: 'Thai~Phoon',
