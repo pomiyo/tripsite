@@ -109,7 +109,9 @@ export function resolveStopPlace(stop: CustomStop): Place | null {
   }
 
   const cp = stop.customPlace;
-  const fallback = CATEGORY_FALLBACK_PHOTO[cp.category] ?? CATEGORY_FALLBACK_PHOTO['Food & Eats'];
+  const fallback =
+    CATEGORY_FALLBACK_PHOTO[cp.category] ??
+    CATEGORY_FALLBACK_PHOTO['Food & Eats'];
   const lat = typeof cp.lat === 'number' ? cp.lat : 11.1555;
   const lng = typeof cp.lng === 'number' ? cp.lng : 123.8071;
   const straightKm = haversineKm(11.1519891, 123.8080014, lat, lng);
@@ -150,8 +152,8 @@ export function resolveStopPlace(stop: CustomStop): Place | null {
     tips: [
       'Added as a custom stop — automatically included when you share your itinerary link.',
       hasStopCoords(stop)
-        ? 'Pinned on your day route map with estimated distance & travel time.'
-        : 'Saved without an exact GPS pin (list-only stop).',
+        ? 'Pinned on your day route map with road-following distance & travel time.'
+        : 'Saved without an exact GPS pin — tap Set Map Pin on the stop card to display it on the map.',
     ],
     googleMapsUrl: mapsSearchUrl,
     refFromKota: {
@@ -181,6 +183,22 @@ export interface ParsedLocationResult {
   lng: number;
   isOnBantayan: boolean;
   googleMapsUrl?: string;
+  extractedName?: string;
+}
+
+export type LocationInputKind =
+  | 'empty'
+  | 'coords'
+  | 'short_gmaps'
+  | 'gmaps_no_coords'
+  | 'other_url'
+  | 'text';
+
+export interface LocationInputAnalysis {
+  kind: LocationInputKind;
+  coords?: ParsedLocationResult;
+  googleMapsUrl?: string;
+  extractedName?: string;
 }
 
 /** Checks if coordinates fall within the Bantayan Island / nearby islets box */
@@ -188,71 +206,200 @@ export function isWithinBantayan(lat: number, lng: number): boolean {
   return lat >= 11.08 && lat <= 11.32 && lng >= 123.62 && lng <= 123.90;
 }
 
-/**
- * Parses coordinates from either raw "lat, lng" text or a pasted Google Maps URL
- * (supports @lat,lng, !3dlat!4dlng, ?q=lat,lng, ll=lat,lng).
- */
-export function parseLocationFromText(raw: string): ParsedLocationResult | null {
-  const input = raw.trim();
-  if (!input) return null;
+function safeDecode(str: string): string {
+  try {
+    return decodeURIComponent(str);
+  } catch {
+    return str;
+  }
+}
 
-  const isUrl = /^https?:\/\//i.test(input);
+/** Extracts a clean place name from `/maps/place/<Name>/...` if present */
+function extractPlaceNameFromMapsUrl(raw: string): string | undefined {
+  const m = raw.match(/\/maps\/(?:place|search)\/([^/@?]+)/i);
+  if (!m || !m[1]) return undefined;
+  const decoded = safeDecode(m[1].replace(/\+/g, ' ')).trim();
+  if (!decoded) return undefined;
+  // Ignore if the path segment is itself just raw coordinates or DMS
+  if (/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(decoded)) return undefined;
+  if (/\d+°\d+['’]\d/.test(decoded)) return undefined;
+  return decoded;
+}
+
+/** Parses DMS coordinates such as 11°09'08.5"N 123°48'21.0"E */
+function parseDmsPair(text: string): [number, number] | null {
+  const decoded = safeDecode(text).replace(/\+/g, ' ');
+  const re =
+    /(\d{1,2})°\s*(\d{1,2})['’]\s*(\d{1,2}(?:\.\d+)?)["”]\s*([NS])[\s,]+(\d{1,3})°\s*(\d{1,2})['’]\s*(\d{1,2}(?:\.\d+)?)["”]\s*([EW])/i;
+  const m = decoded.match(re);
+  if (!m) return null;
+  let lat = Number(m[1]) + Number(m[2]) / 60 + Number(m[3]) / 3600;
+  let lng = Number(m[5]) + Number(m[6]) / 60 + Number(m[7]) / 3600;
+  if (m[4].toUpperCase() === 'S') lat = -lat;
+  if (m[8].toUpperCase() === 'W') lng = -lng;
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  return [lat, lng];
+}
+
+function isValidLatLng(lat: number | null, lng: number | null): boolean {
+  return (
+    lat !== null &&
+    lng !== null &&
+    !Number.isNaN(lat) &&
+    !Number.isNaN(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
+/**
+ * Thoroughly analyzes a pasted Google Maps link or raw coordinate string.
+ * Distinguishes between:
+ *  - URLs / text with exact extractable coordinates (`coords`)
+ *  - Short Google Maps share links (`maps.app.goo.gl`, `goo.gl/maps`, `g.co/kgs`)
+ *    whose GPS coordinates are hidden behind a redirect (`short_gmaps`)
+ *  - Full Google Maps URLs that lack coordinates (`gmaps_no_coords`)
+ */
+export function analyzeLocationInput(raw: string): LocationInputAnalysis {
+  const input = raw.trim();
+  if (!input) return { kind: 'empty' };
+
+  const urlMatch = input.match(/https?:\/\/\S+/i);
+  const detectedUrl = urlMatch ? urlMatch[0] : undefined;
+  const isUrl = Boolean(detectedUrl);
+  const extractedName = detectedUrl
+    ? extractPlaceNameFromMapsUrl(detectedUrl)
+    : undefined;
+
   let lat: number | null = null;
   let lng: number | null = null;
 
-  // 1. Google Maps !3dLAT!4dLNG (exact pin coordinate takes highest priority)
-  const bangMatch = input.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-  if (bangMatch) {
-    lat = parseFloat(bangMatch[1]);
-    lng = parseFloat(bangMatch[2]);
+  // 1. Google Maps exact pin !3dLAT!4dLNG (highest priority — actual place pin)
+  const bangLatLng = input.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (bangLatLng) {
+    lat = parseFloat(bangLatLng[1]);
+    lng = parseFloat(bangLatLng[2]);
   }
 
-  // 2. Google Maps @LAT,LNG
-  if (lat === null) {
-    const atMatch = input.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  // 2. Google Maps embed/pb format !2dLNG!3dLAT
+  if (!isValidLatLng(lat, lng)) {
+    const bangLngLat = input.match(/!2d(-?\d+\.\d+)!3d(-?\d+\.\d+)/);
+    if (bangLngLat) {
+      lng = parseFloat(bangLngLat[1]);
+      lat = parseFloat(bangLngLat[2]);
+    }
+  }
+
+  // 3. Google Maps @LAT,LNG
+  if (!isValidLatLng(lat, lng)) {
+    const atMatch = input.match(/@(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
     if (atMatch) {
       lat = parseFloat(atMatch[1]);
       lng = parseFloat(atMatch[2]);
     }
   }
 
-  // 3. Query param q=LAT,LNG or ll=LAT,LNG
-  if (lat === null) {
-    const qMatch = input.match(/[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+  // 4. Query parameters: q=, query=, ll=, center=, destination=, daddr=
+  if (!isValidLatLng(lat, lng)) {
+    const qMatch = input.match(
+      /[?&](?:q|ll|query|center|destination|daddr)=(-?\d+\.\d+)(?:,|%2C|\s*\+\s*)\s*(-?\d+\.\d+)/i
+    );
     if (qMatch) {
       lat = parseFloat(qMatch[1]);
       lng = parseFloat(qMatch[2]);
     }
   }
 
-  // 4. Plain "11.1523, 123.8058"
-  if (lat === null) {
-    const plainMatch = input.match(/^(-?\d+\.\d+)\s*[,\s]\s*(-?\d+\.\d+)$/);
+  // 5. Path coordinates: /search/11.1523,+123.8058 or /place/11.1523,123.8058
+  if (!isValidLatLng(lat, lng)) {
+    const pathMatch = input.match(
+      /\/(?:search|place|dir)\/(-?\d+\.\d+)(?:,|%2C)\+?\s*(-?\d+\.\d+)/i
+    );
+    if (pathMatch) {
+      lat = parseFloat(pathMatch[1]);
+      lng = parseFloat(pathMatch[2]);
+    }
+  }
+
+  // 6. DMS format (e.g., 11°09'08.5"N 123°48'21.0"E)
+  if (!isValidLatLng(lat, lng)) {
+    const dms = parseDmsPair(input);
+    if (dms) {
+      lat = dms[0];
+      lng = dms[1];
+    }
+  }
+
+  // 7. Plain "11.1523, 123.8058" (exact or embedded in pasted text)
+  if (!isValidLatLng(lat, lng)) {
+    const plainMatch = input.match(
+      /(?:^|[^\d.-])(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})(?:[^\d]|$)/
+    );
     if (plainMatch) {
       lat = parseFloat(plainMatch[1]);
       lng = parseFloat(plainMatch[2]);
     }
   }
 
-  if (
-    lat === null ||
-    lng === null ||
-    Number.isNaN(lat) ||
-    Number.isNaN(lng) ||
-    lat < -90 ||
-    lat > 90 ||
-    lng < -180 ||
-    lng > 180
-  ) {
-    return null;
+  if (isValidLatLng(lat, lng) && lat !== null && lng !== null) {
+    return {
+      kind: 'coords',
+      googleMapsUrl: detectedUrl,
+      extractedName,
+      coords: {
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        isOnBantayan: isWithinBantayan(lat, lng),
+        googleMapsUrl: detectedUrl,
+        extractedName,
+      },
+    };
   }
 
-  return {
-    lat: Number(lat.toFixed(6)),
-    lng: Number(lng.toFixed(6)),
-    isOnBantayan: isWithinBantayan(lat, lng),
-    googleMapsUrl: isUrl ? input : undefined,
-  };
+  if (isUrl && detectedUrl) {
+    const lower = detectedUrl.toLowerCase();
+    if (
+      lower.includes('maps.app.goo.gl') ||
+      lower.includes('goo.gl/maps') ||
+      lower.includes('g.co/kgs') ||
+      lower.includes('share.google')
+    ) {
+      return {
+        kind: 'short_gmaps',
+        googleMapsUrl: detectedUrl,
+        extractedName,
+      };
+    }
+
+    if (
+      lower.includes('google.com/maps') ||
+      lower.includes('maps.google.') ||
+      lower.includes('google.com.ph/maps')
+    ) {
+      return {
+        kind: 'gmaps_no_coords',
+        googleMapsUrl: detectedUrl,
+        extractedName,
+      };
+    }
+
+    return {
+      kind: 'other_url',
+      googleMapsUrl: detectedUrl,
+    };
+  }
+
+  return { kind: 'text' };
+}
+
+/**
+ * Parses coordinates from either raw "lat, lng" text or a pasted Google Maps URL.
+ */
+export function parseLocationFromText(raw: string): ParsedLocationResult | null {
+  const analysis = analyzeLocationInput(raw);
+  return analysis.coords ?? null;
 }
 
 export interface OsmSearchHit {

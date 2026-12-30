@@ -2,6 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Layers, Loader2, LocateFixed } from 'lucide-react';
 import { Place } from '../types';
+import {
+  buildCurvedSeaPath,
+  fetchRoadGeometry,
+  getCachedRoadGeometry,
+  getPointAlongPolyline,
+  LatLngPoint,
+  makeRouteKey,
+} from '../utils/routing';
 
 export interface MapStopMarker {
   place: Place;
@@ -193,6 +201,9 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const [locating, setLocating] = useState<boolean>(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const [visibleTick, setVisibleTick] = useState<number>(0);
+  const [roadGeometries, setRoadGeometries] = useState<
+    Record<string, LatLngPoint[]>
+  >({});
 
   const getEffectivePadding = (): {
     tl: [number, number];
@@ -351,6 +362,55 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     activeTileUrlRef.current = spec.url;
   }, [mapStyle]);
 
+  // Fetch real road-following polylines from OSRM for non-dashed road legs
+  useEffect(() => {
+    let cancelled = false;
+
+    const pairsToFetch: Array<{
+      key: string;
+      from: LatLngPoint;
+      to: LatLngPoint;
+    }> = [];
+    const syncHits: Record<string, LatLngPoint[]> = {};
+
+    routes.forEach((route) => {
+      if (route.dashed || route.points.length !== 2) return;
+      const from = route.points[0];
+      const to = route.points[1];
+      const key = makeRouteKey(from, to);
+
+      if (roadGeometries[key]) return;
+
+      const cached = getCachedRoadGeometry(from, to);
+      if (cached) {
+        syncHits[key] = cached;
+      } else if (!pairsToFetch.some((p) => p.key === key)) {
+        pairsToFetch.push({ key, from, to });
+      }
+    });
+
+    if (Object.keys(syncHits).length > 0) {
+      setRoadGeometries((prev) => ({ ...prev, ...syncHits }));
+    }
+
+    if (pairsToFetch.length === 0) return;
+
+    pairsToFetch.forEach(({ key, from, to }) => {
+      fetchRoadGeometry(from, to).then((pts) => {
+        if (cancelled || !pts || pts.length < 2) return;
+        setRoadGeometries((prev) => {
+          if (prev[key]) return prev;
+          return { ...prev, [key]: pts };
+        });
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routes]);
+
   // Re-render markers & route polylines
   useEffect(() => {
     const map = mapRef.current;
@@ -359,32 +419,62 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
     group.clearLayers();
 
+    const placedLabelPts: LatLngPoint[] = [];
+
     routes.forEach((route) => {
       if (route.points.length < 2) return;
       const lineColor = route.color ?? '#000000';
 
-      L.polyline(route.points, {
+      let drawnPoints: LatLngPoint[] = route.points;
+      if (route.points.length === 2) {
+        const [from, to] = route.points;
+        if (route.dashed) {
+          drawnPoints = buildCurvedSeaPath(from, to);
+        } else {
+          const key = makeRouteKey(from, to);
+          drawnPoints =
+            roadGeometries[key] ?? getCachedRoadGeometry(from, to) ?? route.points;
+        }
+      }
+
+      L.polyline(drawnPoints, {
         color: '#ECD06F',
-        weight: 10,
-        opacity: 0.48,
+        weight: route.dashed ? 8 : 9,
+        opacity: 0.52,
+        lineCap: 'round',
         lineJoin: 'round',
       }).addTo(group);
 
-      L.polyline(route.points, {
+      L.polyline(drawnPoints, {
         color: lineColor,
         weight: route.dashed ? 3.5 : 4,
         opacity: 0.94,
         dashArray: route.dashed ? '8, 8' : undefined,
+        lineCap: 'round',
         lineJoin: 'round',
       }).addTo(group);
 
-      if (route.label && route.points.length === 2) {
-        const midLat = (route.points[0][0] + route.points[1][0]) / 2;
-        const midLng = (route.points[0][1] + route.points[1][1]) / 2;
+      if (route.label) {
+        // Place the label ON the actual road/sea path and avoid stacking duplicate overlaps
+        const candidateFractions = [0.5, 0.34, 0.66, 0.24, 0.76];
+        let bestPt = getPointAlongPolyline(drawnPoints, 0.5);
+        for (const frac of candidateFractions) {
+          const pt = getPointAlongPolyline(drawnPoints, frac);
+          const collides = placedLabelPts.some(
+            (existing) =>
+              Math.hypot(existing[0] - pt[0], existing[1] - pt[1]) < 0.0085
+          );
+          if (!collides) {
+            bestPt = pt;
+            break;
+          }
+        }
+        placedLabelPts.push(bestPt);
+
         const labelIcon = L.divIcon({
           className: 'bantayan-marker',
           html: `<div style="
-            background:rgba(0,0,0,0.84);
+            background:rgba(0,0,0,0.86);
             backdrop-filter:blur(12px);
             color:#ECD06F;
             border:1px solid rgba(236,208,111,0.55);
@@ -396,10 +486,10 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
             box-shadow:0 8px 18px rgba(0,0,0,0.3);
             transform:translate(-50%,-50%);
             display:inline-block;
-          ">${route.label}</div>`,
+          ">${escapeHtml(route.label)}</div>`,
           iconSize: [0, 0],
         });
-        L.marker([midLat, midLng], {
+        L.marker(bestPt, {
           icon: labelIcon,
           interactive: false,
           zIndexOffset: 250,
@@ -453,7 +543,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
 
       marker.addTo(group);
     });
-  }, [markers, activePlaceId, originPlaceId, routes]);
+  }, [markers, activePlaceId, originPlaceId, routes, roadGeometries]);
 
   // Fit all markers when switching day, resetting view, or becoming visible on mobile
   useEffect(() => {

@@ -40,12 +40,14 @@ import {
   TripDay,
 } from '../types';
 import {
+  analyzeLocationInput,
   AREA_ANCHORS,
   findPlaceOnBantayanMap,
   hasStopCoords,
+  isWithinBantayan,
   loadSavedCustomPlaces,
+  LocationInputKind,
   OsmSearchHit,
-  parseLocationFromText,
   resolveStopPlace,
   saveCustomPlacesList,
   SavedCustomPlace,
@@ -70,6 +72,7 @@ import {
 } from '../utils/dates';
 import { getPlaceHoursInfo } from '../utils/hours';
 import { LeafletMap, MapStopMarker, RouteLineSpec } from './LeafletMap';
+import { MiniPinPickerMap } from './MiniPinPickerMap';
 import { PlaceDetailCard } from './PlaceDetailCard';
 
 interface CustomItineraryBuilderProps {
@@ -153,6 +156,26 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const [osmSearching, setOsmSearching] = useState(false);
   const [osmHits, setOsmHits] = useState<OsmSearchHit[]>([]);
   const [osmNotice, setOsmNotice] = useState<string | null>(null);
+  const [locationInputKind, setLocationInputKind] =
+    useState<LocationInputKind>('empty');
+  const [showMiniMap, setShowMiniMap] = useState<boolean>(true);
+
+  // Quick "Set / Edit Map Pin" modal for any existing custom stop in the itinerary
+  const [pinEditStopUid, setPinEditStopUid] = useState<string | null>(null);
+  const [pinEditUrlInput, setPinEditUrlInput] = useState<string>('');
+  const [pinEditUrlKind, setPinEditUrlKind] =
+    useState<LocationInputKind>('empty');
+  const [pinEditCoords, setPinEditCoords] = useState<{
+    lat: number;
+    lng: number;
+    isOnBantayan: boolean;
+  } | null>(null);
+  const [pinEditMapsUrl, setPinEditMapsUrl] = useState<string | undefined>(
+    undefined
+  );
+  const [pinEditSearching, setPinEditSearching] = useState(false);
+  const [pinEditHits, setPinEditHits] = useState<OsmSearchHit[]>([]);
+  const [pinEditNotice, setPinEditNotice] = useState<string | null>(null);
 
   useEffect(() => {
     saveCustomPlacesList(savedCustomPlaces);
@@ -290,23 +313,170 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const handleLocationInputChange = (val: string) => {
     setCustomLocationInput(val);
     setOsmNotice(null);
-    const parsed = parseLocationFromText(val);
-    if (parsed) {
+    const analysis = analyzeLocationInput(val);
+    setLocationInputKind(analysis.kind);
+
+    if (analysis.extractedName && !customName.trim()) {
+      setCustomName(analysis.extractedName);
+    }
+
+    if (analysis.kind === 'coords' && analysis.coords) {
+      const parsed = analysis.coords;
       setCustomCoords({
         lat: parsed.lat,
         lng: parsed.lng,
         label: parsed.isOnBantayan
-          ? `Pinned (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
+          ? `Pinned on Bantayan (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
           : `Coordinates outside Bantayan (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`,
         isOnBantayan: parsed.isOnBantayan,
       });
       if (parsed.googleMapsUrl) setCustomMapsUrl(parsed.googleMapsUrl);
-    } else if (!val.trim()) {
+      setShowMiniMap(true);
+      setOsmHits([]);
+      return;
+    }
+
+    if (analysis.kind === 'empty') {
       setCustomCoords(null);
       setCustomMapsUrl(undefined);
-    } else if (/^https?:\/\//i.test(val.trim())) {
-      setCustomMapsUrl(val.trim());
+      return;
     }
+
+    if (analysis.googleMapsUrl) {
+      setCustomMapsUrl(analysis.googleMapsUrl);
+    }
+
+    if (
+      analysis.kind === 'short_gmaps' ||
+      analysis.kind === 'gmaps_no_coords'
+    ) {
+      setCustomCoords(null);
+      setShowMiniMap(true);
+    }
+  };
+
+  const openPinEditorForStop = (stop: CustomStop) => {
+    if (!stop.customPlace) return;
+    setPinEditStopUid(stop.uid);
+    setPinEditUrlInput(stop.customPlace.googleMapsUrl || '');
+    setPinEditMapsUrl(stop.customPlace.googleMapsUrl);
+    setPinEditUrlKind(
+      stop.customPlace.googleMapsUrl
+        ? analyzeLocationInput(stop.customPlace.googleMapsUrl).kind
+        : 'empty'
+    );
+    if (
+      typeof stop.customPlace.lat === 'number' &&
+      typeof stop.customPlace.lng === 'number'
+    ) {
+      setPinEditCoords({
+        lat: stop.customPlace.lat,
+        lng: stop.customPlace.lng,
+        isOnBantayan: isWithinBantayan(
+          stop.customPlace.lat,
+          stop.customPlace.lng
+        ),
+      });
+    } else {
+      setPinEditCoords(null);
+    }
+    setPinEditHits([]);
+    setPinEditNotice(null);
+  };
+
+  const handlePinEditUrlChange = (val: string) => {
+    setPinEditUrlInput(val);
+    setPinEditNotice(null);
+    const analysis = analyzeLocationInput(val);
+    setPinEditUrlKind(analysis.kind);
+
+    if (analysis.kind === 'coords' && analysis.coords) {
+      setPinEditCoords({
+        lat: analysis.coords.lat,
+        lng: analysis.coords.lng,
+        isOnBantayan: analysis.coords.isOnBantayan,
+      });
+      if (analysis.coords.googleMapsUrl) {
+        setPinEditMapsUrl(analysis.coords.googleMapsUrl);
+      }
+      setPinEditHits([]);
+    } else if (analysis.googleMapsUrl) {
+      setPinEditMapsUrl(analysis.googleMapsUrl);
+    }
+  };
+
+  const handlePinEditFindOnMap = async (placeName: string) => {
+    const q = placeName.trim();
+    if (!q) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setPinEditNotice(
+        'Offline right now — tap the spot directly on the map below or pick a quick area pin.'
+      );
+      return;
+    }
+    setPinEditSearching(true);
+    setPinEditNotice(null);
+    setPinEditHits([]);
+    try {
+      const hits = await findPlaceOnBantayanMap(q);
+      if (hits.length === 0) {
+        setPinEditNotice(
+          'Not listed on OpenStreetMap — simply tap the exact spot on the map below.'
+        );
+      } else if (hits.length === 1) {
+        setPinEditCoords({
+          lat: hits[0].lat,
+          lng: hits[0].lng,
+          isOnBantayan: isWithinBantayan(hits[0].lat, hits[0].lng),
+        });
+      } else {
+        setPinEditHits(hits);
+      }
+    } catch {
+      setPinEditNotice('Could not reach map search — tap the map below to pin.');
+    } finally {
+      setPinEditSearching(false);
+    }
+  };
+
+  const handleSavePinEdit = () => {
+    if (!pinEditStopUid || !pinEditCoords) return;
+    const targetStop = dayStops.find((s) => s.uid === pinEditStopUid);
+    if (!targetStop || !targetStop.customPlace) return;
+
+    const updatedCustomPlace: CustomPlaceData = {
+      ...targetStop.customPlace,
+      lat: pinEditCoords.lat,
+      lng: pinEditCoords.lng,
+      googleMapsUrl: pinEditMapsUrl || targetStop.customPlace.googleMapsUrl,
+    };
+
+    onChangePlan({
+      ...plan,
+      [activeDay]: dayStops.map((s) =>
+        s.uid === pinEditStopUid
+          ? { ...s, customPlace: updatedCustomPlace }
+          : s
+      ),
+    });
+
+    // Also update matching saved custom place so future reuse stays pinned
+    setSavedCustomPlaces((prev) =>
+      prev.map((sp) =>
+        sp.name.toLowerCase() === updatedCustomPlace.name.toLowerCase()
+          ? {
+              ...sp,
+              lat: updatedCustomPlace.lat,
+              lng: updatedCustomPlace.lng,
+              googleMapsUrl: updatedCustomPlace.googleMapsUrl,
+            }
+          : sp
+      )
+    );
+
+    setSelectedStopUid(pinEditStopUid);
+    setFitTrigger(`pin-edit-${activeDay}-${Date.now()}`);
+    setPinEditStopUid(null);
   };
 
   const handleFindOnMap = async () => {
@@ -370,6 +540,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
     setCustomHours('');
     setCustomFee('');
     setCustomLocationInput('');
+    setLocationInputKind('empty');
     setCustomCoords(null);
     setCustomMapsUrl(undefined);
     setCustomTime('');
@@ -803,10 +974,32 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                                     Custom
                                   </span>
                                 )}
-                                {!isPinned && (
-                                  <span className="rounded bg-black/6 px-1.5 py-0.2 text-[9.5px] font-medium text-[#76736C]">
-                                    No map pin
-                                  </span>
+                                {stop.customPlace && !isPinned && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openPinEditorForStop(stop);
+                                    }}
+                                    className="inline-flex items-center gap-0.5 rounded bg-[#FF9398]/85 px-1.5 py-0.5 text-[9.5px] font-bold text-[#000000] transition hover:bg-[#FF9398]"
+                                  >
+                                    <MapPin className="h-2.5 w-2.5" />
+                                    Set map pin
+                                  </button>
+                                )}
+                                {stop.customPlace && isPinned && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openPinEditorForStop(stop);
+                                    }}
+                                    title="Adjust map pin location"
+                                    className="inline-flex items-center gap-0.5 rounded bg-black/6 px-1.5 py-0.5 text-[9.5px] font-medium text-[#4A4A4A] transition hover:bg-[#ECD06F]/60 hover:text-[#000000]"
+                                  >
+                                    <MapPin className="h-2.5 w-2.5" />
+                                    Edit pin
+                                  </button>
                                 )}
                               </div>
                               <p className="text-[10.5px] text-[#5C616A]">
@@ -1407,34 +1600,90 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                   </div>
 
                   {/* Easy Map Pin Section */}
-                  <div className="space-y-2 rounded-xl border border-black/10 bg-[#FAF8F3] p-3.5">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-2.5 rounded-xl border border-black/10 bg-[#FAF8F3] p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#000000]">
                         <MapPin className="h-3.5 w-3.5" />
-                        Map Pin (optional — works offline too)
+                        Map Pin (required to show on map)
                       </label>
-                      <button
-                        type="button"
-                        onClick={handleFindOnMap}
-                        disabled={osmSearching}
-                        className="inline-flex items-center gap-1 rounded-md bg-[#000000] px-2.5 py-1 text-[10.5px] font-semibold text-[#ECD06F] hover:bg-[#1f1f1f] disabled:opacity-50"
-                      >
-                        {osmSearching ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Search className="h-3 w-3" />
-                        )}
-                        Find on Map
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setShowMiniMap((v) => !v)}
+                          className="inline-flex items-center gap-1 rounded-md border border-black/15 bg-white px-2 py-1 text-[10.5px] font-semibold text-[#000000] hover:bg-[#ECD06F]/35"
+                        >
+                          <MapIcon className="h-3 w-3" />
+                          {showMiniMap ? 'Hide Map' : 'Tap on Map'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleFindOnMap}
+                          disabled={osmSearching}
+                          className="inline-flex items-center gap-1 rounded-md bg-[#000000] px-2.5 py-1 text-[10.5px] font-semibold text-[#ECD06F] hover:bg-[#1f1f1f] disabled:opacity-50"
+                        >
+                          {osmSearching ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Search className="h-3 w-3" />
+                          )}
+                          Find on Map
+                        </button>
+                      </div>
                     </div>
 
                     <input
                       type="text"
                       value={customLocationInput}
                       onChange={(e) => handleLocationInputChange(e.target.value)}
-                      placeholder="Paste a Google Maps link or coordinates (11.1523, 123.8058)…"
+                      placeholder="Paste full Google Maps URL (with @11.15...) or coordinates (11.1523, 123.8058)…"
                       className="w-full rounded-lg border border-black/12 bg-white px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:outline-none"
                     />
+
+                    {/* Short Google Maps share link explanation & instant fix */}
+                    {(locationInputKind === 'short_gmaps' ||
+                      locationInputKind === 'gmaps_no_coords') &&
+                      !customCoords && (
+                        <div className="rounded-lg border border-[#FF9398] bg-[#FF9398]/18 p-2.5 text-[11px] leading-snug text-[#000000]">
+                          <p className="flex items-center gap-1.5 font-bold">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#C81E37]" />
+                            {locationInputKind === 'short_gmaps'
+                              ? 'Short Google Maps link detected — no GPS pin inside yet'
+                              : 'This Google Maps link has no GPS coordinates inside'}
+                          </p>
+                          <p className="mt-1 text-[#303030]">
+                            Your link is saved for the{' '}
+                            <strong>Google Maps</strong> button, but Google
+                            hides coordinates inside short links (
+                            <code>maps.app.goo.gl</code>).{' '}
+                            <strong>To show it on the map:</strong> tap the
+                            spot on the map below, tap{' '}
+                            <strong>Find on Map</strong>, or open the link in
+                            Chrome/Safari and copy the full address bar URL
+                            containing <code>@11.15...</code>.
+                          </p>
+                        </div>
+                      )}
+
+                    {/* Interactive Tap-to-Pin Bantayan Mini Map */}
+                    {showMiniMap && (
+                      <MiniPinPickerMap
+                        lat={customCoords?.lat ?? null}
+                        lng={customCoords?.lng ?? null}
+                        onPick={(lat, lng) => {
+                          const onIsland = isWithinBantayan(lat, lng);
+                          setCustomCoords({
+                            lat,
+                            lng,
+                            label: onIsland
+                              ? `Pinned on map (${lat.toFixed(4)}, ${lng.toFixed(4)})`
+                              : `Pin outside Bantayan (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+                            isOnBantayan: onIsland,
+                          });
+                          setOsmHits([]);
+                          setOsmNotice(null);
+                        }}
+                      />
+                    )}
 
                     {/* Quick Area Pin Chips */}
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10.5px]">
@@ -1475,20 +1724,34 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                             : 'bg-white text-[#76736C] ring-1 ring-black/10 hover:text-[#000000]'
                         }`}
                       >
-                        No map pin
+                        List only
                       </button>
                     </div>
 
-                    {customCoords && (
+                    {customCoords ? (
                       <p
-                        className={`flex items-center gap-1.5 text-[11px] font-medium ${
+                        className={`flex items-center gap-1.5 text-[11px] font-semibold ${
                           customCoords.isOnBantayan
                             ? 'text-[#157F53]'
                             : 'text-[#C81E37]'
                         }`}
                       >
-                        <Check className="h-3.5 w-3.5 shrink-0" />
-                        <span>{customCoords.label}</span>
+                        {customCoords.isOnBantayan ? (
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span>
+                          {customCoords.isOnBantayan
+                            ? `${customCoords.label} — will appear on route map`
+                            : `${customCoords.label} — tap the Bantayan map above to correct`}
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="text-[10.5px] text-[#76736C]">
+                        No map pin selected yet — tap anywhere on the map above
+                        or pick a Quick pin so this stop appears on your route
+                        map.
                       </p>
                     )}
 
@@ -1626,6 +1889,183 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
           </div>
         </div>
       )}
+
+      {/* PIN EDITOR MODAL FOR EXISTING CUSTOM STOPS */}
+      {pinEditStopUid && (() => {
+        const target = dayStops.find((s) => s.uid === pinEditStopUid);
+        if (!target || !target.customPlace) return null;
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-md sm:items-center sm:p-4"
+            onClick={() => setPinEditStopUid(null)}
+          >
+            <div
+              className="animate-panel flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-black/15 bg-white/95 shadow-2xl backdrop-blur-2xl sm:rounded-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-black/8 px-5 py-4">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4A4A4A]">
+                    Set Map Pin
+                  </p>
+                  <h3 className="font-editorial text-2xl text-[#000000]">
+                    {target.customPlace.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPinEditStopUid(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#4A4A4A] hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 overflow-y-auto px-5 py-4 coastal-scroll">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={pinEditUrlInput}
+                    onChange={(e) => handlePinEditUrlChange(e.target.value)}
+                    placeholder="Paste full Google Maps URL (@11.15...) or lat, lng…"
+                    className="min-w-0 flex-1 rounded-lg border border-black/15 bg-[#FAF8F3] px-3 py-2 text-xs text-[#000000] focus:border-[#000000] focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handlePinEditFindOnMap(target.customPlace!.name)
+                    }
+                    disabled={pinEditSearching}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#000000] px-3 py-2 text-[11px] font-semibold text-[#ECD06F] hover:bg-[#1f1f1f] disabled:opacity-50"
+                  >
+                    {pinEditSearching ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Search className="h-3.5 w-3.5" />
+                    )}
+                    Find
+                  </button>
+                </div>
+
+                {(pinEditUrlKind === 'short_gmaps' ||
+                  pinEditUrlKind === 'gmaps_no_coords') &&
+                  !pinEditCoords && (
+                    <p className="rounded-lg border border-[#FF9398] bg-[#FF9398]/18 p-2.5 text-[11px] leading-snug text-[#000000]">
+                      Short Google Maps links (<code>maps.app.goo.gl</code>)
+                      hide GPS coordinates — just tap the exact location on the
+                      map below or paste the full address bar URL (with{' '}
+                      <code>@11.15...</code>).
+                    </p>
+                  )}
+
+                <MiniPinPickerMap
+                  lat={pinEditCoords?.lat ?? null}
+                  lng={pinEditCoords?.lng ?? null}
+                  onPick={(lat, lng) => {
+                    setPinEditCoords({
+                      lat,
+                      lng,
+                      isOnBantayan: isWithinBantayan(lat, lng),
+                    });
+                    setPinEditHits([]);
+                    setPinEditNotice(null);
+                  }}
+                  className="h-56 w-full"
+                />
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                  <span className="text-[#76736C]">Quick pin:</span>
+                  {AREA_ANCHORS.map((anchor) => (
+                    <button
+                      key={anchor.id}
+                      type="button"
+                      onClick={() => {
+                        setPinEditCoords({
+                          lat: anchor.lat,
+                          lng: anchor.lng,
+                          isOnBantayan: true,
+                        });
+                        setPinEditHits([]);
+                      }}
+                      className="rounded-md bg-[#FAF8F3] px-2 py-1 font-medium text-[#000000] ring-1 ring-black/10 hover:bg-[#ECD06F]/45"
+                    >
+                      {anchor.label}
+                    </button>
+                  ))}
+                </div>
+
+                {pinEditNotice && (
+                  <p className="text-[11px] text-[#4A4A4A]">{pinEditNotice}</p>
+                )}
+
+                {pinEditHits.length > 0 && (
+                  <div className="divide-y divide-black/7 rounded-lg border border-black/10 bg-white">
+                    {pinEditHits.map((hit, hi) => (
+                      <button
+                        key={hi}
+                        type="button"
+                        onClick={() => {
+                          setPinEditCoords({
+                            lat: hit.lat,
+                            lng: hit.lng,
+                            isOnBantayan: isWithinBantayan(hit.lat, hit.lng),
+                          });
+                          setPinEditHits([]);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[11px] hover:bg-[#ECD06F]/25"
+                      >
+                        <span className="truncate font-medium text-[#000000]">
+                          {hit.displayName}
+                        </span>
+                        <span className="shrink-0 font-semibold text-[#000000]">
+                          Use pin
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {pinEditCoords && (
+                  <p
+                    className={`flex items-center gap-1.5 text-[11px] font-semibold ${
+                      pinEditCoords.isOnBantayan
+                        ? 'text-[#157F53]'
+                        : 'text-[#C81E37]'
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {pinEditCoords.lat.toFixed(5)},{' '}
+                      {pinEditCoords.lng.toFixed(5)}
+                      {!pinEditCoords.isOnBantayan &&
+                        ' (outside Bantayan Island — tap map to adjust)'}
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-black/8 bg-[#FAF8F3] px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => setPinEditStopUid(null)}
+                  className="rounded-lg border border-black/12 bg-white px-3.5 py-2 text-xs font-semibold text-[#4A4A4A]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSavePinEdit}
+                  disabled={!pinEditCoords}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2 text-xs font-semibold text-[#ECD06F] disabled:opacity-40"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Save Map Pin
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* MOBILE BOTTOM SHEET */}
       {mobileSheetOpen && activePlace && activeStop && (

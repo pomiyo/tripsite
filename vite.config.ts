@@ -89,6 +89,7 @@ const STATIC_CACHE = 'bantayan-static-' + CACHE_VERSION;
 const TILES_CACHE = 'bantayan-tiles-v1';
 const FONTS_CACHE = 'bantayan-fonts-v1';
 const WEATHER_CACHE = 'bantayan-weather-v1';
+const ROUTES_CACHE = 'bantayan-routes-v1';
 const MAX_TILE_ENTRIES = 800;
 
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
@@ -110,7 +111,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = new Set([STATIC_CACHE, TILES_CACHE, FONTS_CACHE, WEATHER_CACHE]);
+  const keep = new Set([STATIC_CACHE, TILES_CACHE, FONTS_CACHE, WEATHER_CACHE, ROUTES_CACHE]);
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
@@ -235,6 +236,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 4b. OSRM Road Routing API: Cache-First so road-following polylines work offline
+  if (url.hostname === 'router.project-osrm.org') {
+    event.respondWith(
+      caches.open(ROUTES_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const res = await fetch(req);
+          if (res && res.ok) {
+            cache.put(req, res.clone());
+            trimCache(ROUTES_CACHE, 120);
+          }
+          return res;
+        } catch {
+          return new Response(JSON.stringify({ code: 'Offline' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+      })
+    );
+    return;
+  }
+
   // 5. Same-origin static assets (JS, CSS, images, icons, manifest): Cache-First
   if (url.origin === self.location.origin) {
     event.respondWith(
@@ -284,6 +309,7 @@ export default defineConfig({
           react: ['react', 'react-dom'],
           leaflet: ['leaflet'],
           icons: ['lucide-react'],
+          places: ['./src/data/places.ts'],
         },
       },
     },
