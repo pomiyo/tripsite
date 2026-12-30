@@ -198,7 +198,7 @@ export const PlaceDetailCard: React.FC<PlaceDetailCardProps> = ({
                 {hoursInfo.live.label}
               </span>
             </div>
-            {hoursInfo.openLabel !== 'Open 24 hours' && (
+            {hoursInfo.openLabel !== 'Open 24 hours' && hoursInfo.closeLabel && (
               <p className="mt-0.5 text-[11px] text-[#5C616A]">
                 Opens <strong className="text-[#000000]">{hoursInfo.openLabel}</strong> ·
                 Closes <strong className="text-[#000000]">{hoursInfo.closeLabel}</strong>

@@ -150,31 +150,42 @@ function lat2tile(lat: number, zoom: number): number {
 
 /**
  * Generates OpenStreetMap tile URLs covering Santa Fe, Bantayan Town Center,
- * Sandira, Omagieca, and Virgin Island across zoom levels 11–14 (~80–115 tiles).
+ * Sandira, Omagieca, and Virgin Island across zoom levels 11–14 plus street-level
+ * zoom 15 for Santa Fe Proper & Bantayan Town Center (~135–160 tiles total).
  */
 export function buildBantayanOfflineTileUrls(): string[] {
-  const bounds = {
+  const islandBounds = {
     south: 11.125,
     north: 11.235,
     west: 123.700,
     east: 123.825,
   };
-  const urls: string[] = [];
+  const urlSet = new Set<string>();
 
-  for (const z of [11, 12, 13, 14]) {
-    const xMin = lon2tile(bounds.west, z);
-    const xMax = lon2tile(bounds.east, z);
-    const yMin = lat2tile(bounds.north, z);
-    const yMax = lat2tile(bounds.south, z);
-
+  const addBox = (
+    b: { south: number; north: number; west: number; east: number },
+    z: number
+  ) => {
+    const xMin = lon2tile(b.west, z);
+    const xMax = lon2tile(b.east, z);
+    const yMin = lat2tile(b.north, z);
+    const yMax = lat2tile(b.south, z);
     for (let x = xMin; x <= xMax; x++) {
       for (let y = yMin; y <= yMax; y++) {
-        urls.push(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`);
+        urlSet.add(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`);
       }
     }
+  };
+
+  for (const z of [11, 12, 13, 14]) {
+    addBox(islandBounds, z);
   }
 
-  return urls;
+  // Street-level zoom 15 for Santa Fe proper & beachfront + Bantayan Town Center
+  addBox({ south: 11.145, north: 11.172, west: 123.778, east: 123.815 }, 15);
+  addBox({ south: 11.158, north: 11.174, west: 123.710, east: 123.730 }, 15);
+
+  return Array.from(urlSet);
 }
 
 /**

@@ -27,6 +27,7 @@ import {
   DEFAULT_CHECKLIST,
   DEFAULT_TRAVELERS,
 } from '../data/guide';
+import { PLACES } from '../data/places';
 import { DailyWeather, SharedExpense, WeatherState } from '../types';
 import { formatTripRange, TripDates } from '../utils/dates';
 import {
@@ -947,14 +948,21 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-3 sm:justify-end">
-                {previewPerPax !== null && (
-                  <span className="font-mono-num rounded bg-[#ECD06F]/55 px-1.5 py-0.5 text-[11px] font-semibold text-[#000000]">
-                    ₱{previewPerPax.toLocaleString('en-PH')}/pax
+                {expSplitAmong.length === 0 ? (
+                  <span className="text-[11px] font-medium text-[#B42318]">
+                    Select at least 1 traveler
                   </span>
+                ) : (
+                  previewPerPax !== null && (
+                    <span className="font-mono-num rounded bg-[#ECD06F]/55 px-1.5 py-0.5 text-[11px] font-semibold text-[#000000]">
+                      ₱{previewPerPax.toLocaleString('en-PH')}/pax
+                    </span>
+                  )
                 )}
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1f1f1f]"
+                  disabled={expSplitAmong.length === 0}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#000000] px-4 py-2 text-xs font-semibold text-[#ECD06F] transition hover:bg-[#1f1f1f] disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Expense
@@ -1081,49 +1089,65 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 </button>
               </div>
               <div className="max-h-52 divide-y divide-black/7 overflow-y-auto pr-1 coastal-scroll">
-                {expenses.map((exp) => (
-                  <div
-                    key={exp.id}
-                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="truncate font-medium text-[#000000]">
-                          {exp.description}
+                {expenses.map((exp) => {
+                  const activeSplitCount = exp.splitAmong.filter((n) =>
+                    travelers.includes(n)
+                  ).length;
+                  const isExcluded =
+                    !travelers.includes(exp.paidBy) || activeSplitCount === 0;
+                  return (
+                    <div
+                      key={exp.id}
+                      className={`flex items-center justify-between gap-2 py-2.5 text-xs ${
+                        isExcluded ? 'opacity-55' : ''
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate font-medium text-[#000000]">
+                            {exp.description}
+                          </p>
+                          <span className="shrink-0 rounded bg-black/6 px-1.5 py-0.5 text-[9.5px] font-medium text-[#4A4A4A]">
+                            {exp.category}
+                          </span>
+                          {isExcluded && (
+                            <span className="shrink-0 rounded bg-[#FF9398]/35 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#000000]">
+                              Excluded ({travelersCount} pax)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#76736C]">
+                          Paid by{' '}
+                          <span className="text-[#3E434B]">{exp.paidBy}</span> ·
+                          split {activeSplitCount || exp.splitAmong.length} ways
+                          (₱
+                          {Math.round(
+                            exp.amount /
+                              Math.max(1, activeSplitCount || exp.splitAmong.length)
+                          ).toLocaleString('en-PH')}
+                          /pax)
                         </p>
-                        <span className="shrink-0 rounded bg-black/6 px-1.5 py-0.5 text-[9.5px] font-medium text-[#4A4A4A]">
-                          {exp.category}
-                        </span>
                       </div>
-                      <p className="text-[11px] text-[#76736C]">
-                        Paid by{' '}
-                        <span className="text-[#3E434B]">{exp.paidBy}</span> ·
-                        split {exp.splitAmong.length} ways (₱
-                        {Math.round(
-                          exp.amount / Math.max(1, exp.splitAmong.length)
-                        ).toLocaleString('en-PH')}
-                        /pax)
-                      </p>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="font-mono-num font-semibold text-[#111315]">
+                          ₱{Math.round(exp.amount).toLocaleString('en-PH')}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Delete expense"
+                          onClick={() =>
+                            setExpenses((prev) =>
+                              prev.filter((item) => item.id !== exp.id)
+                            )
+                          }
+                          className="text-[#8A8F98] hover:text-[#B42318]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <span className="font-mono-num font-semibold text-[#111315]">
-                        ₱{Math.round(exp.amount).toLocaleString('en-PH')}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Delete expense"
-                        onClick={() =>
-                          setExpenses((prev) =>
-                            prev.filter((item) => item.id !== exp.id)
-                          )
-                        }
-                        className="text-[#8A8F98] hover:text-[#B42318]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1248,9 +1272,9 @@ export const LocalGuideTools: React.FC<LocalGuideToolsProps> = ({
                 )}
               </div>
               <p className="mt-0.5 text-xs text-[#5C616A]">
-                All 37 spots, itineraries, budget, scooter rules, emergency
-                hotlines, and photos work without signal. Pre-save Bantayan map
-                tiles before boarding the ferry.
+                All {PLACES.length} spots, itineraries, budget, scooter rules,
+                emergency hotlines, and photos work without signal. Pre-save
+                Bantayan map tiles before boarding the ferry.
               </p>
               {showIosHint && (
                 <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#000000]">

@@ -333,10 +333,10 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({
         sublabel: usingCustomFees
           ? useScootersForLand
             ? 'Tour trikes replaced by scooters · entrances synced from Custom Plan above'
-            : '2 trikes (₱1,000–₱1,600) + market trike (₱300–₱400) · entrances synced above'
+            : `${trikeSets * 2} trikes (${formatRange(trikeSets * 1000, trikeSets * 1600)}) + market trike (${formatRange(trikeSets * 300, trikeSets * 400)}) · entrances synced above`
           : useScootersForLand
           ? 'Sandira ₱70 + Omagieca ₱50/pax (tour trikes replaced by scooters)'
-          : '2 trikes (₱1,000–₱1,600) + Sandira ₱70 & Omagieca ₱50 + market trike (₱300–₱400)',
+          : `${trikeSets * 2} trikes (${formatRange(trikeSets * 1000, trikeSets * 1600)}) + Sandira ₱70 & Omagieca ₱50 + market trike (${formatRange(trikeSets * 300, trikeSets * 400)})`,
         icon: Car,
         groupMin: landMin,
         groupMax: landMax,

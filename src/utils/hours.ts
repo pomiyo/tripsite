@@ -310,13 +310,11 @@ export interface PlaceHoursInfo {
 }
 
 function getManilaClock(): { day: number; minutes: number } {
-  const now = new Date();
-  // Convert safely to Asia/Manila (UTC+8, no DST)
-  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-  const manila = new Date(utcMs + 8 * 3600000);
+  // Pure UTC+8 arithmetic (Asia/Manila has no DST) — immune to local device DST transitions
+  const manila = new Date(Date.now() + 8 * 3600000);
   return {
-    day: manila.getDay(),
-    minutes: manila.getHours() * 60 + manila.getMinutes(),
+    day: manila.getUTCDay(),
+    minutes: manila.getUTCHours() * 60 + manila.getUTCMinutes(),
   };
 }
 

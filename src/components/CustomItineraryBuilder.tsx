@@ -201,13 +201,17 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
   const totalStops = countCustomStops(plan);
 
   useEffect(() => {
-    if (!pickerOpen) return;
+    if (!pickerOpen && !pinEditStopUid && !mobileSheetOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPickerOpen(false);
+      if (e.key === 'Escape') {
+        setPickerOpen(false);
+        setPinEditStopUid(null);
+        setMobileSheetOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pickerOpen]);
+  }, [pickerOpen, pinEditStopUid, mobileSheetOpen]);
 
   useEffect(() => {
     if (dayStops.length === 0) {
@@ -236,7 +240,8 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
         const place = resolveStopPlace(stop);
         if (!place) return null;
         return {
-          place,
+          // Key by unique stop.uid so duplicate stops in the same day stay independently selectable
+          place: { ...place, id: stop.uid },
           badgeText: String(idx + 1),
           subtitle: stop.time || stop.note || place.feeShort,
         } as MapStopMarker;
@@ -379,8 +384,9 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
         if (res.resolvedUrl) {
           setCustomMapsUrl(res.resolvedUrl);
         }
-        if (res.analysis?.extractedName && !customName.trim()) {
-          setCustomName(res.analysis.extractedName);
+        if (res.analysis?.extractedName) {
+          const extracted = res.analysis.extractedName;
+          setCustomName((prev) => (prev.trim() ? prev : extracted));
         }
 
         if (res.ok && res.analysis?.coords) {
@@ -1300,10 +1306,10 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
       >
         <LeafletMap
           markers={mapMarkers}
-          activePlaceId={activeStop?.placeId ?? null}
+          activePlaceId={activeStop?.uid ?? null}
           routes={routeLines}
-          onSelectPlace={(placeId) => {
-            const found = dayStops.find((s) => s.placeId === placeId);
+          onSelectPlace={(stopUid) => {
+            const found = dayStops.find((s) => s.uid === stopUid);
             if (found) {
               setSelectedStopUid(found.uid);
               setDesktopDetailOpen(true);

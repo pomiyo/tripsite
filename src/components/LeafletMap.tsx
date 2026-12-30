@@ -132,8 +132,8 @@ function createPinIcon(opts: {
             width:22px;height:22px;border-radius:9999px;background:${bg};
             display:inline-flex;align-items:center;justify-content:center;
             font-size:11px;font-weight:800;color:${textOnBg};
-          ">${visited ? '✓' : label}</span>
-          <span>${shortName}</span>
+          ">${visited ? '✓' : escapeHtml(label)}</span>
+          <span>${escapeHtml(shortName)}</span>
         </div>
       </div>
     `;
@@ -163,7 +163,7 @@ function createPinIcon(opts: {
         align-items:center;
         justify-content:center;
       ">
-        ${visited ? '✓' : label}
+        ${visited ? '✓' : escapeHtml(label)}
       </div>
     </div>
   `;
@@ -204,6 +204,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
   const [roadGeometries, setRoadGeometries] = useState<
     Record<string, LatLngPoint[]>
   >({});
+  const lastFitHandledRef = useRef<string>('');
 
   const getEffectivePadding = (): {
     tl: [number, number];
@@ -552,6 +553,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     const size = map.getSize();
     if (size.x === 0 || size.y === 0) return;
 
+    lastFitHandledRef.current = `${fitAllTrigger ?? ''}|${visibleTick}`;
+
     const bounds = L.latLngBounds(
       markers.map((m) => [m.place.lat, m.place.lng] as [number, number])
     );
@@ -574,8 +577,15 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitAllTrigger, visibleTick]);
 
-  // Smoothly pan/zoom to active pin
+  // Smoothly pan/zoom to active pin (skipped on the same render as fitAllTrigger so day switches/Fit Route aren't cancelled)
   useEffect(() => {
+    const currentFitSig = `${fitAllTrigger ?? ''}|${visibleTick}`;
+    if (lastFitHandledRef.current === currentFitSig) {
+      // Clear guard so subsequent manual clicks on a pin fly smoothly as expected
+      lastFitHandledRef.current = '';
+      return;
+    }
+
     const map = mapRef.current;
     if (!map || !activePlaceId) return;
     const size = map.getSize();
@@ -607,7 +617,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePlaceId, originPlaceId, markers]);
+  }, [activePlaceId, originPlaceId]);
 
   return (
     <div className={`relative ${MAP_TILES[mapStyle].cssClass} ${className}`}>
