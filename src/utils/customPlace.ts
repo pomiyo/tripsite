@@ -182,6 +182,8 @@ export interface ParsedLocationResult {
   lat: number;
   lng: number;
   isOnBantayan: boolean;
+  /** 'exact' = true place pin (!3d!4d / coords); 'viewport' = map screen center (@lat,lng only) */
+  precision: 'exact' | 'viewport';
   googleMapsUrl?: string;
   extractedName?: string;
 }
@@ -275,29 +277,60 @@ export function analyzeLocationInput(raw: string): LocationInputAnalysis {
 
   let lat: number | null = null;
   let lng: number | null = null;
+  let precision: 'exact' | 'viewport' = 'exact';
 
-  // 1. Google Maps exact pin !3dLAT!4dLNG (highest priority — actual place pin)
-  const bangLatLng = input.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-  if (bangLatLng) {
-    lat = parseFloat(bangLatLng[1]);
-    lng = parseFloat(bangLatLng[2]);
+  // Helper: scan all regex matches and keep the LAST valid coordinate pair.
+  // Crucial for Google Maps URLs when the user searched "Bantayan Island" first
+  // and then clicked a resort/restaurant: the 1st !8m2!3d!4d is the search query
+  // ("Bantayan Island" center), while the LAST !8m2!3d!4d is the clicked place pin!
+  const matchLastPair = (
+    regex: RegExp,
+    order: 'latLng' | 'lngLat' = 'latLng'
+  ): [number, number] | null => {
+    let last: [number, number] | null = null;
+    for (const m of input.matchAll(regex)) {
+      const a = parseFloat(m[1]);
+      const b = parseFloat(m[2]);
+      const candLat = order === 'latLng' ? a : b;
+      const candLng = order === 'latLng' ? b : a;
+      if (isValidLatLng(candLat, candLng)) {
+        last = [candLat, candLng];
+      }
+    }
+    return last;
+  };
+
+  // 1. Google Maps exact place pin: !8m2!3dLAT!4dLNG (take LAST match!)
+  const exactPlacePin = matchLastPair(
+    /(?:!|%21)8m2(?:!|%21)3d(-?\d+\.\d+)(?:!|%21)4d(-?\d+\.\d+)/gi,
+    'latLng'
+  );
+  if (exactPlacePin) {
+    [lat, lng] = exactPlacePin;
+    precision = 'exact';
   }
 
-  // 2. Google Maps embed/pb format !2dLNG!3dLAT
+  // 2. Any other Google Maps !3dLAT!4dLNG pin (take LAST match!)
   if (!isValidLatLng(lat, lng)) {
-    const bangLngLat = input.match(/!2d(-?\d+\.\d+)!3d(-?\d+\.\d+)/);
-    if (bangLngLat) {
-      lng = parseFloat(bangLngLat[1]);
-      lat = parseFloat(bangLngLat[2]);
+    const bangLatLng = matchLastPair(
+      /(?:!|%21)3d(-?\d+\.\d+)(?:!|%21)4d(-?\d+\.\d+)/gi,
+      'latLng'
+    );
+    if (bangLatLng) {
+      [lat, lng] = bangLatLng;
+      precision = 'exact';
     }
   }
 
-  // 3. Google Maps @LAT,LNG
+  // 3. Google Maps embed/pb format !2dLNG!3dLAT (when NOT followed by !4d)
   if (!isValidLatLng(lat, lng)) {
-    const atMatch = input.match(/@(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
-    if (atMatch) {
-      lat = parseFloat(atMatch[1]);
-      lng = parseFloat(atMatch[2]);
+    const bangLngLat = matchLastPair(
+      /(?:!|%21)2d(-?\d+\.\d+)(?:!|%21)3d(-?\d+\.\d+)(?!(?:!|%21)4d)/gi,
+      'lngLat'
+    );
+    if (bangLngLat) {
+      [lat, lng] = bangLngLat;
+      precision = 'exact';
     }
   }
 
@@ -309,6 +342,7 @@ export function analyzeLocationInput(raw: string): LocationInputAnalysis {
     if (qMatch) {
       lat = parseFloat(qMatch[1]);
       lng = parseFloat(qMatch[2]);
+      precision = 'exact';
     }
   }
 
@@ -320,6 +354,7 @@ export function analyzeLocationInput(raw: string): LocationInputAnalysis {
     if (pathMatch) {
       lat = parseFloat(pathMatch[1]);
       lng = parseFloat(pathMatch[2]);
+      precision = 'exact';
     }
   }
 
@@ -329,17 +364,29 @@ export function analyzeLocationInput(raw: string): LocationInputAnalysis {
     if (dms) {
       lat = dms[0];
       lng = dms[1];
+      precision = 'exact';
     }
   }
 
-  // 7. Plain "11.1523, 123.8058" (exact or embedded in pasted text)
-  if (!isValidLatLng(lat, lng)) {
+  // 7. Plain "11.1523, 123.8058" (exact or embedded in pasted text, excluding @viewport)
+  if (!isValidLatLng(lat, lng) && !/@-?\d+\.\d+/.test(input)) {
     const plainMatch = input.match(
       /(?:^|[^\d.-])(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})(?:[^\d]|$)/
     );
     if (plainMatch) {
       lat = parseFloat(plainMatch[1]);
       lng = parseFloat(plainMatch[2]);
+      precision = 'exact';
+    }
+  }
+
+  // 8. Last resort: Google Maps @LAT,LNG (map camera/viewport center — may be offset from the red pin!)
+  if (!isValidLatLng(lat, lng)) {
+    const atMatch = input.match(/@(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+    if (atMatch) {
+      lat = parseFloat(atMatch[1]);
+      lng = parseFloat(atMatch[2]);
+      precision = 'viewport';
     }
   }
 
@@ -352,6 +399,7 @@ export function analyzeLocationInput(raw: string): LocationInputAnalysis {
         lat: Number(lat.toFixed(6)),
         lng: Number(lng.toFixed(6)),
         isOnBantayan: isWithinBantayan(lat, lng),
+        precision,
         googleMapsUrl: detectedUrl,
         extractedName,
       },

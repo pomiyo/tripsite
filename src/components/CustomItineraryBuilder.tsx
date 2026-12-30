@@ -147,6 +147,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
     lng: number;
     label: string;
     isOnBantayan: boolean;
+    isApproxViewport?: boolean;
   } | null>(null);
   const [customMapsUrl, setCustomMapsUrl] = useState<string | undefined>(
     undefined
@@ -169,6 +170,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
     lat: number;
     lng: number;
     isOnBantayan: boolean;
+    isApproxViewport?: boolean;
   } | null>(null);
   const [pinEditMapsUrl, setPinEditMapsUrl] = useState<string | undefined>(
     undefined
@@ -322,13 +324,17 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
 
     if (analysis.kind === 'coords' && analysis.coords) {
       const parsed = analysis.coords;
+      const isApprox = parsed.precision === 'viewport';
       setCustomCoords({
         lat: parsed.lat,
         lng: parsed.lng,
-        label: parsed.isOnBantayan
-          ? `Pinned on Bantayan (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
-          : `Coordinates outside Bantayan (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`,
+        label: !parsed.isOnBantayan
+          ? `Coordinates outside Bantayan (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
+          : isApprox
+          ? `Approx. map center (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`
+          : `Exact pin detected (${parsed.lat.toFixed(4)}, ${parsed.lng.toFixed(4)})`,
         isOnBantayan: parsed.isOnBantayan,
+        isApproxViewport: isApprox,
       });
       if (parsed.googleMapsUrl) setCustomMapsUrl(parsed.googleMapsUrl);
       setShowMiniMap(true);
@@ -395,6 +401,7 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
         lat: analysis.coords.lat,
         lng: analysis.coords.lng,
         isOnBantayan: analysis.coords.isOnBantayan,
+        isApproxViewport: analysis.coords.precision === 'viewport',
       });
       if (analysis.coords.googleMapsUrl) {
         setPinEditMapsUrl(analysis.coords.googleMapsUrl);
@@ -1664,6 +1671,22 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                         </div>
                       )}
 
+                    {/* Viewport-only Google Maps URL heads-up */}
+                    {customCoords?.isApproxViewport && (
+                      <div className="rounded-lg border border-[#ECD06F] bg-[#ECD06F]/28 p-2.5 text-[11px] leading-snug text-[#000000]">
+                        <p className="flex items-center gap-1.5 font-bold">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#9A6B00]" />
+                          This URL only contains the map screen center (@lat,lng)
+                        </p>
+                        <p className="mt-1 text-[#303030]">
+                          If the pin below is offset from the actual building,
+                          drag/tap the exact spot on the map below — or
+                          right-click the red pin on Google Maps and paste its
+                          coordinates (e.g. <code>11.1705, 123.7678</code>).
+                        </p>
+                      </div>
+                    )}
+
                     {/* Interactive Tap-to-Pin Bantayan Mini Map */}
                     {showMiniMap && (
                       <MiniPinPickerMap
@@ -1957,6 +1980,15 @@ export const CustomItineraryBuilder: React.FC<CustomItineraryBuilderProps> = ({
                       <code>@11.15...</code>).
                     </p>
                   )}
+
+                {pinEditCoords?.isApproxViewport && (
+                  <p className="rounded-lg border border-[#ECD06F] bg-[#ECD06F]/28 p-2.5 text-[11px] leading-snug text-[#000000]">
+                    This URL only had the Google Maps screen center (
+                    <code>@lat,lng</code>). Drag or tap the exact spot on the
+                    map below, or right-click the red pin in Google Maps to copy
+                    its exact coordinates.
+                  </p>
+                )}
 
                 <MiniPinPickerMap
                   lat={pinEditCoords?.lat ?? null}

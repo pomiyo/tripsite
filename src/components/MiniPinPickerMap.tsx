@@ -14,7 +14,7 @@ function createPickerIcon() {
   return L.divIcon({
     className: 'bantayan-marker',
     html: `
-      <div style="position:relative;width:28px;height:28px;transform:translate(-50%,-50%);">
+      <div style="position:relative;width:28px;height:28px;">
         <span class="pin-pulse" style="position:absolute;inset:0;border-radius:9999px;background:#FF9398;"></span>
         <span style="
           position:absolute;inset:3px;border-radius:9999px;
@@ -25,8 +25,8 @@ function createPickerIcon() {
         ">★</span>
       </div>
     `,
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   });
 }
 
